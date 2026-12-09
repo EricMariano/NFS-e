@@ -22,15 +22,15 @@ import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
 /** Gera PKCS#12 autoassinados em tempo de execução, no padrão ICP-Brasil (CNPJ no SAN). */
-final class CertificadosDeTeste {
+public final class CertificadosDeTeste {
 
     private CertificadosDeTeste() {
     }
 
-    record Gerado(byte[] pkcs12, java.security.PublicKey chavePublica) {
+    public record Gerado(byte[] pkcs12, java.security.PublicKey chavePublica) {
     }
 
-    static Gerado comCnpjNoSan(String cnpj, String senha) throws Exception {
+    public static Gerado comCnpjNoSan(String cnpj, String senha) throws Exception {
         return gerar("EMPRESA TESTE LTDA:" + cnpj, cnpj, senha, dias(-1), dias(365));
     }
 

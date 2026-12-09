@@ -160,6 +160,17 @@ Nota para F1.4 (não verificada, ver seção 12): a **validação** de assinatur
 
 Distinto do de assinatura, mas na prática é o mesmo A1 do Prestador. [PRIMÁRIA] Anexo I, aba RN_RECEP_DPS: deve ser v3, sem `Basic Constraints` de AC, `ExtendedKeyUsage` com "Autenticação Cliente", cadeia ICP-Brasil, LCR acessível e CNPJ/CPF no `otherName` (OID 2.16.76.1.3.3). Erros: E1200 (inválido), E1203 (expirado), E1205 (cadeia), E1206 (LCR), E1207 (revogado), E1208 (raiz não ICP-Brasil), E1209 (sem CNPJ/CPF). O manual cita TLS 1.0 ou superior com autenticação mútua; usar TLS 1.2 ou 1.3. **Truststore do servidor**: não verifiquei qual cadeia a Sefin apresenta; F1.5 deve confirmar se o truststore do JDK a valida ou se precisa das raízes ICP-Brasil [NÃO CONFIRMADO].
 
+### 5.4 Assinatura no JDK 25 (verificado na F1.4)
+
+Testado no `eclipse-temurin-25` (Java 25.0.5) com a API padrão `javax.xml.crypto.dsig` (sem Apache Santuario; o provedor DOM do JDK, que é o Santuario embutido, atende o perfil do manual).
+
+- **Assinar com RSA-SHA1/SHA-1 funciona**: `XMLSignature.sign` não aplica a política de validação segura. Nenhum ajuste de `jdk.xml.dsig.secureValidationPolicy` é preciso para assinar.
+- **Validar com `org.jcp.xml.dsig.secureValidation=true` (padrão do JDK) recusa `rsa-sha1`**: `unmarshalXMLSignature` lança `MarshalException` citando o algoritmo. Com `rsa-sha256` a validação segura passa. Os testes verificam SHA-1 com `secureValidation=false` só no `DOMValidateContext` do teste; em produção o emissor não valida a própria assinatura, quem valida é a Sefin.
+- Se um dia o emissor precisar validar SHA-1 em código de produção, desligar a propriedade só naquele contexto de validação, nunca globalmente.
+- `SignatureValue` do RSA PKCS#1 v1.5 é determinístico: assinar duas vezes o mesmo XML com a mesma chave dá o mesmo `DigestValue` e o mesmo `SignatureValue` (coberto por teste).
+- O assinador não reserializa a DPS: lê o XML num DOM, assina, serializa só o elemento `Signature` (sem prefixo `ds:`, `xmlns` próprio) e o insere antes de `</DPS>` na string original. Isso preserva o XML compacto montado na F1.3.
+- Configuração: `emissor.assinatura.algoritmo` (`EMISSOR_ASSINATURA_ALGORITMO`), `rsa-sha1` (padrão) ou `rsa-sha256`. Continua pendente confirmar na produção restrita qual a Sefin aceita (seção 5.2).
+
 ## 6. Campos da DPS leiaute 1.02 (nosso caso)
 
 Fonte: XSD `tiposComplexos_v1.02.xsd` e Anexo I v1.02 (Produção Restrita), aba "LEIAUTE DPS_NFS-e 1.02" e "RN DPS_NFS-e 1.02". Ordem dos elementos = ordem do XSD (é `xs:sequence`; fora de ordem falha na validação).
@@ -343,7 +354,7 @@ Itens prontos para `PENDENCIAS.md` estão no relatório final da task.
 
 - As duas amostras de DPS acima foram validadas contra `DPS_v1.02.xsd` com `xmllint --schema` (resultado: "validates" para ambas).
 - Conferido que os XSDs de `Documentação Atual v1.02` e `Produção Restrita 20261208` são idênticos (mesmo SHA-256 do zip: `1674752917cda3f7d7ba318c4550e2dd9a1c5af93009680f24f42616db4529e3`).
-- **Não executado**: teste de assinatura/validação SHA-1 no JDK 25. A imagem `maven:3.10.2-eclipse-temurin-25` não estava no cache local e o download foi interrompido. F1.4 deve testar se o JDK 25 valida XMLDSig com `rsa-sha1` com `secureValidation` ligado (a política padrão do JDK restringe SHA-1 em validação) e, se não validar, usar Apache Santuario ou desligar `org.jcp.xml.dsig.secureValidation` só no teste.
+- **Executado na F1.4** (ver 5.4): assinatura/validação SHA-1 no JDK 25. (Texto original da pesquisa:) A imagem `maven:3.10.2-eclipse-temurin-25` não estava no cache local e o download foi interrompido. F1.4 deve testar se o JDK 25 valida XMLDSig com `rsa-sha1` com `secureValidation` ligado (a política padrão do JDK restringe SHA-1 em validação) e, se não validar, usar Apache Santuario ou desligar `org.jcp.xml.dsig.secureValidation` só no teste.
 
 ## 13. XSDs no repositório
 

@@ -13,7 +13,7 @@ import br.com.nfsesaas.emissor.dps.DpsRequisicao.Tomador;
 import br.com.nfsesaas.emissor.dps.DpsRequisicao.Valores;
 
 /** Requisições de referência, equivalentes aos golden files. Dados fictícios. */
-final class DpsFixtures {
+public final class DpsFixtures {
 
     static final OffsetDateTime EMISSAO = OffsetDateTime.parse("2026-12-09T10:00:00-03:00");
 
@@ -29,7 +29,7 @@ final class DpsFixtures {
                 "Desenvolvimento de software sob demanda", comExt);
     }
 
-    static DpsRequisicao tomadorPjNacional() {
+    public static DpsRequisicao tomadorPjNacional() {
         var endereco = new Endereco(new Endereco.Nacional("3304557", "20040020"), null, "Rua Exemplo", "100", null, "Centro");
         var tomador = new Tomador("11222333000181", null, null, null, "Cliente Exemplo Ltda", endereco, null, null);
         return new DpsRequisicao(1, 1L, LocalDate.parse("2026-12-09"), EMISSAO, prestador(), tomador, servico(null),
@@ -37,7 +37,7 @@ final class DpsFixtures {
                 new IbsCbs(0, "100301", "000", "000001"));
     }
 
-    static DpsRequisicao tomadorExterior() {
+    public static DpsRequisicao tomadorExterior() {
         var endereco = new Endereco(null,
                 new Endereco.Exterior("US", "94105", "San Francisco", "California"), "Market Street", "1", null, "Downtown");
         var tomador = new Tomador(null, null, "123456789", null, "Acme Inc", endereco, null, null);

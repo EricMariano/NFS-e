@@ -44,3 +44,6 @@ emissor:
   chave-versao: ${EMISSOR_CHAVE_VERSAO:1}
   # Token compartilhado com a API, enviado no header X-Emissor-Token. Obrigatório.
   token: ${EMISSOR_TOKEN:}
+  # Algoritmo da assinatura XMLDSig: rsa-sha1 (padrão, como no manual da Sefin) ou rsa-sha256.
+  assinatura:
+    algoritmo: ${EMISSOR_ASSINATURA_ALGORITMO:rsa-sha1}

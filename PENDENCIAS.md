@@ -43,6 +43,10 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
   O Swagger da Sefin exige certificado de cliente (mTLS), então a pesquisa (F1.1) não conseguiu lê-lo. A URL base pode ser `.../API/SefinNacional` (página oficial) ou `.../SefinNacional` (projetos de terceiros), e o corpo `{"dpsXmlGZipB64": ...}` veio de terceiros. Sem isso, a F1.5 só confirma no primeiro envio real.
   Como: com o A1 instalado no navegador, abra https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional/docs/index e salve o `swagger.json` (ou `openapi.json`) em `docs/pesquisa/` (fora de qualquer pasta com certificado).
 
+- [ ] **Confirmar o algoritmo de assinatura aceito pela Sefin (SHA-1 ou SHA-256)**
+  O manual antigo pede RSA-SHA1, e a documentação 1.02 não diz nada. O emissor assina com RSA-SHA1 por padrão e aceita RSA-SHA256 por configuração (F1.4). Se a Sefin recusar, o erro esperado é E0714.
+  Como: no primeiro envio real (F7.3), se vier E0714, defina `EMISSOR_ASSINATURA_ALGORITMO=rsa-sha256` no emissor e reenvie.
+
 - [ ] **Acompanhar o XSD do Simples para IBS/CBS**
   A NT 009 descreve campos para o Simples (`regApIBSCBSSN`, `cAtvSN`, `vReceitaBrutaSN`, `gTribSN`, `opSimpNac` 4) que ainda não existem no XSD 1.02. Por enquanto o emissor não os envia; quando o XSD mudar, o emissor precisa de atualização.
   Como: confira a cada release em https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes e avise quando sair XSD novo.
