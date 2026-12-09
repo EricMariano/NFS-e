@@ -18,7 +18,7 @@ Há duas trilhas que podem andar em paralelo, porque não tocam os mesmos arquiv
 5. Certificado A1 e senha: nunca em log, nunca em arquivo versionado, nunca em mensagem de erro. Testes geram certificados autoassinados em tempo de execução.
 6. Só produção restrita. Nenhum código pode transmitir para a produção da Sefin sem `EMISSOR_AMBIENTE=producao` e uma confirmação explícita.
 7. Toda task termina com testes passando: `pnpm -r typecheck` e `pnpm -r test` (TS) ou `mvn test` dentro de container Java 25 (a máquina tem só Java 17):
-   `docker run --rm -v "$PWD/services/emissor":/src -v nfse-m2:/root/.m2 -w /src maven:3.10.2-eclipse-temurin-25 mvn -B -q test`
+   `DOCKER_CONFIG=/private/tmp/claude-501/s/429126041237/scratchpad/docker-sem-cred docker run --rm --network nfse_default -v "$PWD/services/emissor":/src -v nfse-m2:/root/.m2 -w /src maven:3.10.2-eclipse-temurin-25 mvn -B -q test` (os testes do emissor usam o Postgres do compose; o `DOCKER_CONFIG` contorna o credential helper do Docker Desktop, que trava neste ambiente: use-o em todo comando docker)
 8. O ambiente local já está de pé (`docker compose ps`): Postgres 5433, Redis 6380, S3 7070, calculadora regular 8081, Simples 8082, DANFSe 8083, emissor 8090. O container `api` ocupa a porta 3000; para subir a API local use `PORT=3100`. Não derrube nem recrie containers sem necessidade; se precisar reconstruir um serviço, use `docker compose up -d --build <serviço>`.
 9. Dependências novas: versões estáveis atuais. Instale com `pnpm --filter <pacote> add ...`.
 10. Comentários e documentação em português, curtos. Sem refatorar o que não é da task.

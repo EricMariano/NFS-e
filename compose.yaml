@@ -76,12 +76,20 @@ services:
     image: nfse/danfse:dev
     ports: ["8083:8080"]
 
+  # Chave mestra e token abaixo são só de desenvolvimento (ADR 0009).
   emissor:
     build: { context: ./services/emissor }
     image: nfse/emissor:dev
     environment:
       EMISSOR_AMBIENTE: producao-restrita
+      EMISSOR_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-nfse}
+      EMISSOR_DB_USER: ${POSTGRES_USER:-nfse}
+      EMISSOR_DB_PASSWORD: ${POSTGRES_PASSWORD:-nfse}
+      EMISSOR_CHAVE_MESTRA: ${EMISSOR_CHAVE_MESTRA:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      EMISSOR_TOKEN: ${EMISSOR_TOKEN:-token-emissor-dev}
     ports: ["8090:8090"]
+    depends_on:
+      postgres: { condition: service_healthy }
 
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }

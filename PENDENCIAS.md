@@ -8,6 +8,23 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
   O repositório não tem remoto, então o CI (task F0.6) não roda.
   Como: crie um repositório privado, depois `git remote add origin <url>` e `git push -u origin main`.
 
+- [ ] **Destravar o credential helper do Docker Desktop**
+  `docker-credential-desktop get` trava nos comandos disparados pelos agentes, e `docker pull`/`build` ficam parados em "load metadata". Os agentes contornam com uma config do Docker sem `credsStore` no scratchpad, mas o problema volta em qualquer terminal novo.
+  Como: rode `docker pull hello-world` no seu terminal. Se travar, reinicie o Docker Desktop e libere o acesso ao Keychain quando o macOS pedir.
+
+## Segredos de produção
+
+- [ ] **Gerar e guardar a chave mestra do emissor (`EMISSOR_CHAVE_MESTRA`)**
+  Quem tiver o banco e essa chave decifra todos os certificados A1 dos Prestadores (ADR 0009). O valor em `compose.yaml` e `.env.example` é só de desenvolvimento.
+  Como: `openssl rand -base64 32`. Guarde num gerenciador de segredos, separado do backup do banco, e nunca versione.
+
+- [ ] **Gerar o `EMISSOR_TOKEN` de produção**
+  É o token que autentica a API no emissor. Use o mesmo valor nos dois serviços.
+  Como: `openssl rand -hex 32`.
+
+- [ ] **Decidir se a chave mestra fica em variável de ambiente ou vai para KMS/Vault**
+  A rotação de chave ainda não está implementada; a coluna `chave_versao` já existe para isso (ADR 0009).
+
 ## Emissão na produção restrita
 
 - [ ] **Ter um certificado A1 (e-CNPJ) para testar na produção restrita**

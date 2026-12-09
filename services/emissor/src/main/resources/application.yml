@@ -4,6 +4,20 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:
+    url: ${EMISSOR_DB_URL:jdbc:postgresql://localhost:5433/nfse}
+    username: ${EMISSOR_DB_USER:nfse}
+    password: ${EMISSOR_DB_PASSWORD:nfse}
+    hikari:
+      schema: emissor
+  flyway:
+    # Schema próprio do emissor; a API (schema public) nunca o acessa (ADR 0007).
+    schemas: emissor
+    default-schema: emissor
+  servlet:
+    multipart:
+      max-file-size: 256KB
+      max-request-size: 300KB
 
 server:
   port: 8090
@@ -22,3 +36,9 @@ management:
 emissor:
   # Só "producao-restrita" é aceito em desenvolvimento e testes (CLAUDE.md).
   ambiente: ${EMISSOR_AMBIENTE:producao-restrita}
+  # Chave mestra AES-256 em Base64 (32 bytes). Obrigatória; sem valor padrão.
+  chave-mestra: ${EMISSOR_CHAVE_MESTRA:}
+  # Versão da chave mestra, gravada em cada certificado para permitir rotação (ADR 0009).
+  chave-versao: ${EMISSOR_CHAVE_VERSAO:1}
+  # Token compartilhado com a API, enviado no header X-Emissor-Token. Obrigatório.
+  token: ${EMISSOR_TOKEN:}
