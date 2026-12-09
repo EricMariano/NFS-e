@@ -120,6 +120,11 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 - `GET /emissoes/{idDps}` (status) e `GET /emissoes/{idDps}/xml` (confere o SHA-256 antes de devolver).
 - Aceite: testes de idempotência (duas chamadas, um envio), de ordem de gravação e de hash divergente.
 
+### F1.7 Conferir a NFS-e achada pelo Id da DPS
+- Hoje, com E0014 ou numa retomada, o emissor consulta a Sefin pelo Id da DPS e trata a nota achada como sua. Se o número já tiver sido usado por outro emissor (Emissor Nacional web ou outro sistema), o emissor adotaria a nota de outra operação.
+- Antes de aceitar, comparar a NFS-e achada com a DPS montada (CNPJ do Prestador, documento do Tomador, `vServ`, `dCompet`, cTribNac). Divergência: status `CONFLITO_NUMERACAO`, com código fixo, sem gravar no bucket, para a API sinalizar ao usuário.
+- Aceite: testes com servidor Sefin falso para nota igual (aceita) e diferente (conflito).
+
 ## Fase 2 — Cadastros (trilha TS)
 
 ### F2.1 Prestador
@@ -176,6 +181,7 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 - Aceite: teste concorrente de numeração; teste de atomicidade nota+outbox.
 
 ### F4.2 Publicador do outbox, BullMQ e worker
+- Antes: a numeração da DPS passa a ser por CNPJ do Prestador + série (global, não por Prestador da conta), porque a Sefin identifica a DPS por município, CNPJ, série e número. Dois Prestadores com o mesmo CNPJ em contas diferentes não podem gerar o mesmo Id.
 - `src/worker.ts` com processo próprio; publicador lê o outbox e enfileira com `jobId` = Id da DPS; retentativas com backoff. Serviço `worker` no `compose.yaml` (perfil `apps`) e script `dev:worker`.
 - Aceite: teste de integração com Redis local: mesma linha publicada duas vezes gera um job.
 
