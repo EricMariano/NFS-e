@@ -49,7 +49,9 @@ describe('fila de emissão (integração com Redis e Postgres)', () => {
     if (noAr) banco = await criarBancoTeste();
   });
   afterEach(async () => {
-    for (const a of abertos.splice(0)) await a.close().catch(() => undefined);
+    // Fecha na ordem inversa da abertura: publicador e ouvinte antes da fila. Fechar a fila
+    // primeiro deixava um `fila.add` em andamento pendurado e o `pub.parar()` nunca voltava.
+    for (const a of abertos.splice(0).reverse()) await a.close().catch(() => undefined);
     if (prefixo) {
       // limpa as chaves do prefixo aleatório do teste
       const q = new Queue(NOME_FILA_EMISSAO, { connection: config.redis, prefix: prefixo });
@@ -146,11 +148,9 @@ describe('fila de emissão (integração com Redis e Postgres)', () => {
     const pool = new Pool({ connectionString: urlBancoTeste(), max: 1 });
     abertos.push({ close: () => pool.end() });
     await pool.query('select pg_notify($1, $2)', [canal, id]);
-    // Folga larga: com a suíte inteira em paralelo (argon2 nos testes de auth) 3 s não bastavam.
-    // O intervalo de 60 s continua garantindo que só o NOTIFY explica a publicação.
-    expect(await esperar(async () => (await fila.getJob(id)) !== undefined, 15000)).toBe(true);
+    expect(await esperar(async () => (await fila.getJob(id)) !== undefined, 5000)).toBe(true);
     expect(CANAL_OUTBOX).toBe('outbox_novo');
-  }, 30_000);
+  });
 
   it('o job chega ao processador e a nota vira processando', async (ctx) => {
     if (!noAr) ctx.skip();
