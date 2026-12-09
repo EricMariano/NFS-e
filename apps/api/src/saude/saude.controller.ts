@@ -2,10 +2,12 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { CalculadoraSimplesClient } from '../calculadoras/calculadora-simples.client.js';
 import { CalculadoraRegularClient } from '../calculadoras/calculadora-regular.client.js';
+import { Publico } from '../auth/publico.decorator.js';
 import { DB, type Db } from '../db/db.module.js';
 
 type EstadoDependencia = { ok: boolean; detalhe?: string };
 
+@Publico()
 @Controller('saude')
 export class SaudeController {
   constructor(

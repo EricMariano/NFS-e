@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module.js';
 import { CalculadorasModule } from './calculadoras/calculadoras.module.js';
 import { DbModule } from './db/db.module.js';
 import { SaudeController } from './saude/saude.controller.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), DbModule, CalculadorasModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), DbModule, AuthModule, CalculadorasModule],
   controllers: [SaudeController],
 })
 export class AppModule {}

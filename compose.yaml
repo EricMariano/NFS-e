@@ -89,6 +89,8 @@ services:
     environment:
       PORT: "3000"
       WEB_ORIGIN: http://localhost:5180
+      DB_MIGRAR_NO_INICIO: "true"
+      COOKIE_SECURE: "false" # dev em http; em produção o cookie é Secure
       DATABASE_URL: postgres://${POSTGRES_USER:-nfse}:${POSTGRES_PASSWORD:-nfse}@postgres:5432/${POSTGRES_DB:-nfse}
       CALCULADORA_SIMPLES_URL: http://calculadora-simples:8082/api
       CALCULADORA_REGULAR_URL: http://calculadora-regular:8080/api

@@ -1,11 +1,16 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { configurarApp } from './configurar-app.js';
+import { DB, type Db } from './db/db.module.js';
+import { aplicarMigracoes, deveMigrarNoInicio } from './db/migrar.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173' });
+  configurarApp(app);
+  app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173', credentials: true });
   app.enableShutdownHooks();
+  if (deveMigrarNoInicio()) await aplicarMigracoes(app.get<Db>(DB));
   await app.listen(Number(process.env.PORT ?? 3000));
 }
 

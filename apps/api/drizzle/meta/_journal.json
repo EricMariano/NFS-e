@@ -8,6 +8,13 @@
       "when": 1796791866388,
       "tag": "0000_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796791964486,
+      "tag": "0001_contas_usuarios_sessoes",
+      "breakpoints": true
     }
   ]
 }
