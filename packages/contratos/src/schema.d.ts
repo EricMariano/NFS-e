@@ -123,6 +123,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prestadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os Prestadores da conta. */
+        get: operations["PrestadoresController_listar"];
+        put?: never;
+        /** Cadastra um Prestador na conta da sessão. */
+        post: operations["PrestadoresController_criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prestadores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalha um Prestador. */
+        get: operations["PrestadoresController_obter"];
+        put?: never;
+        post?: never;
+        /** Remove o Prestador. */
+        delete: operations["PrestadoresController_remover"];
+        options?: never;
+        head?: never;
+        /** Atualiza campos do Prestador (o CNPJ não muda). */
+        patch: operations["PrestadoresController_atualizar"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -376,6 +413,100 @@ export interface components {
             aliquotasEfetivas: components["schemas"]["AliquotasEfetivasDoc"];
             itens: components["schemas"]["ItemNfseDoc"][];
         };
+        CriarPrestadorDto: {
+            /**
+             * @description CNPJ; aceita máscara, é guardado só com dígitos.
+             * @example 12345678000195
+             */
+            cnpj: string;
+            razaoSocial: string;
+            nomeFantasia?: Record<string, never> | null;
+            /**
+             * @description Município do endereço no cadastro CNPJ, código IBGE de 7 dígitos (cLocEmi da DPS).
+             * @example 3550308
+             */
+            codigoMunicipio: string;
+            /** @description Só se o Prestador tiver cadastro no município emissor. */
+            inscricaoMunicipal?: Record<string, never> | null;
+            /** Format: email */
+            email: string;
+            /**
+             * @description Anexo padrão do Simples (LC 123/2006).
+             * @example III
+             * @enum {string}
+             */
+            anexoPadrao: "I" | "II" | "III" | "IV" | "V";
+            /**
+             * @description Atividade do Simples padrão (cAtvSN: 7, 8, 9, 10 a 14, 90); cada serviço pode sobrescrever.
+             * @enum {number|null}
+             */
+            atividadeSnPadrao?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 90 | null;
+            /**
+             * @description regApTribSN: 1 = federais e ISSQN pelo Simples; 2 = ISSQN pela NFS-e (legislação municipal); 3 = ambos fora do Simples.
+             * @default 1
+             * @enum {number}
+             */
+            regApTribSN: 1 | 2 | 3;
+        };
+        PrestadorDto: {
+            /** Format: uuid */
+            id: string;
+            cnpj: string;
+            razaoSocial: string;
+            nomeFantasia: string | null;
+            codigoMunicipio: string;
+            inscricaoMunicipal: string | null;
+            email: string;
+            /**
+             * @description opSimpNac: 3 = ME/EPP.
+             * @enum {number}
+             */
+            opSimpNac: 3;
+            /** @enum {number} */
+            regApTribSN: 1 | 2 | 3;
+            /** @enum {string} */
+            anexoPadrao: "I" | "II" | "III" | "IV" | "V";
+            atividadeSnPadrao: number | null;
+            /** @description Preenchido no upload do certificado. */
+            certificadoId: string | null;
+            certificadoTitular: string | null;
+            /** Format: date-time */
+            certificadoValidoAte: string | null;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        AtualizarPrestadorDto: {
+            razaoSocial?: string;
+            nomeFantasia?: Record<string, never> | null;
+            /**
+             * @description Município do endereço no cadastro CNPJ, código IBGE de 7 dígitos (cLocEmi da DPS).
+             * @example 3550308
+             */
+            codigoMunicipio?: string;
+            /** @description Só se o Prestador tiver cadastro no município emissor. */
+            inscricaoMunicipal?: Record<string, never> | null;
+            /** Format: email */
+            email?: string;
+            /**
+             * @description Anexo padrão do Simples (LC 123/2006).
+             * @example III
+             * @enum {string}
+             */
+            anexoPadrao?: "I" | "II" | "III" | "IV" | "V";
+            /**
+             * @description Atividade do Simples padrão (cAtvSN: 7, 8, 9, 10 a 14, 90); cada serviço pode sobrescrever.
+             * @enum {number|null}
+             */
+            atividadeSnPadrao?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 90 | null;
+            /**
+             * @description regApTribSN: 1 = federais e ISSQN pelo Simples; 2 = ISSQN pela NFS-e (legislação municipal); 3 = ambos fora do Simples.
+             * @default 1
+             * @enum {number}
+             */
+            regApTribSN: 1 | 2 | 3;
+        };
     };
     responses: never;
     parameters: never;
@@ -571,6 +702,142 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErroServicoExternoDoc"];
                 };
+            };
+        };
+    };
+    PrestadoresController_listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestadorDto"][];
+                };
+            };
+        };
+    };
+    PrestadoresController_criar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarPrestadorDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestadorDto"];
+                };
+            };
+            /** @description Dados inválidos (CNPJ, município IBGE etc.). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CNPJ já cadastrado nesta conta. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrestadoresController_obter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestadorDto"];
+                };
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrestadoresController_remover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrestadoresController_atualizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtualizarPrestadorDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestadorDto"];
+                };
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

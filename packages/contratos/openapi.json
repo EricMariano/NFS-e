@@ -224,6 +224,166 @@
           "calculos"
         ]
       }
+    },
+    "/prestadores": {
+      "post": {
+        "operationId": "PrestadoresController_criar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarPrestadorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestadorDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (CNPJ, município IBGE etc.)."
+          },
+          "409": {
+            "description": "CNPJ já cadastrado nesta conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Cadastra um Prestador na conta da sessão.",
+        "tags": [
+          "prestadores"
+        ]
+      },
+      "get": {
+        "operationId": "PrestadoresController_listar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrestadorDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Lista os Prestadores da conta.",
+        "tags": [
+          "prestadores"
+        ]
+      }
+    },
+    "/prestadores/{id}": {
+      "get": {
+        "operationId": "PrestadoresController_obter",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestadorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Detalha um Prestador.",
+        "tags": [
+          "prestadores"
+        ]
+      },
+      "patch": {
+        "operationId": "PrestadoresController_atualizar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarPrestadorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestadorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Atualiza campos do Prestador (o CNPJ não muda).",
+        "tags": [
+          "prestadores"
+        ]
+      },
+      "delete": {
+        "operationId": "PrestadoresController_remover",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Remove o Prestador.",
+        "tags": [
+          "prestadores"
+        ]
+      }
     }
   },
   "info": {
@@ -863,6 +1023,254 @@
           "aliquotasEfetivas",
           "itens"
         ]
+      },
+      "CriarPrestadorDto": {
+        "type": "object",
+        "properties": {
+          "cnpj": {
+            "type": "string",
+            "example": "12345678000195",
+            "description": "CNPJ; aceita máscara, é guardado só com dígitos."
+          },
+          "razaoSocial": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 150
+          },
+          "nomeFantasia": {
+            "type": "object",
+            "nullable": true,
+            "maxLength": 150
+          },
+          "codigoMunicipio": {
+            "type": "string",
+            "example": "3550308",
+            "description": "Município do endereço no cadastro CNPJ, código IBGE de 7 dígitos (cLocEmi da DPS)."
+          },
+          "inscricaoMunicipal": {
+            "type": "object",
+            "nullable": true,
+            "maxLength": 30,
+            "description": "Só se o Prestador tiver cadastro no município emissor."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "anexoPadrao": {
+            "type": "string",
+            "enum": [
+              "I",
+              "II",
+              "III",
+              "IV",
+              "V"
+            ],
+            "example": "III",
+            "description": "Anexo padrão do Simples (LC 123/2006)."
+          },
+          "atividadeSnPadrao": {
+            "type": "number",
+            "enum": [
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              90
+            ],
+            "nullable": true,
+            "description": "Atividade do Simples padrão (cAtvSN: 7, 8, 9, 10 a 14, 90); cada serviço pode sobrescrever."
+          },
+          "regApTribSN": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "default": 1,
+            "description": "regApTribSN: 1 = federais e ISSQN pelo Simples; 2 = ISSQN pela NFS-e (legislação municipal); 3 = ambos fora do Simples."
+          }
+        },
+        "required": [
+          "cnpj",
+          "razaoSocial",
+          "codigoMunicipio",
+          "email",
+          "anexoPadrao"
+        ]
+      },
+      "PrestadorDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cnpj": {
+            "type": "string"
+          },
+          "razaoSocial": {
+            "type": "string"
+          },
+          "nomeFantasia": {
+            "type": "string",
+            "nullable": true
+          },
+          "codigoMunicipio": {
+            "type": "string"
+          },
+          "inscricaoMunicipal": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string"
+          },
+          "opSimpNac": {
+            "type": "number",
+            "enum": [
+              3
+            ],
+            "description": "opSimpNac: 3 = ME/EPP."
+          },
+          "regApTribSN": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "anexoPadrao": {
+            "type": "string",
+            "enum": [
+              "I",
+              "II",
+              "III",
+              "IV",
+              "V"
+            ]
+          },
+          "atividadeSnPadrao": {
+            "type": "number",
+            "nullable": true
+          },
+          "certificadoId": {
+            "type": "string",
+            "nullable": true,
+            "description": "Preenchido no upload do certificado."
+          },
+          "certificadoTitular": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificadoValidoAte": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "cnpj",
+          "razaoSocial",
+          "nomeFantasia",
+          "codigoMunicipio",
+          "inscricaoMunicipal",
+          "email",
+          "opSimpNac",
+          "regApTribSN",
+          "anexoPadrao",
+          "atividadeSnPadrao",
+          "certificadoId",
+          "certificadoTitular",
+          "certificadoValidoAte",
+          "criadoEm",
+          "atualizadoEm"
+        ]
+      },
+      "AtualizarPrestadorDto": {
+        "type": "object",
+        "properties": {
+          "razaoSocial": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 150
+          },
+          "nomeFantasia": {
+            "type": "object",
+            "nullable": true,
+            "maxLength": 150
+          },
+          "codigoMunicipio": {
+            "type": "string",
+            "example": "3550308",
+            "description": "Município do endereço no cadastro CNPJ, código IBGE de 7 dígitos (cLocEmi da DPS)."
+          },
+          "inscricaoMunicipal": {
+            "type": "object",
+            "nullable": true,
+            "maxLength": 30,
+            "description": "Só se o Prestador tiver cadastro no município emissor."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "anexoPadrao": {
+            "type": "string",
+            "enum": [
+              "I",
+              "II",
+              "III",
+              "IV",
+              "V"
+            ],
+            "example": "III",
+            "description": "Anexo padrão do Simples (LC 123/2006)."
+          },
+          "atividadeSnPadrao": {
+            "type": "number",
+            "enum": [
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              90
+            ],
+            "nullable": true,
+            "description": "Atividade do Simples padrão (cAtvSN: 7, 8, 9, 10 a 14, 90); cada serviço pode sobrescrever."
+          },
+          "regApTribSN": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "default": 1,
+            "description": "regApTribSN: 1 = federais e ISSQN pelo Simples; 2 = ISSQN pela NFS-e (legislação municipal); 3 = ambos fora do Simples."
+          }
+        }
       }
     }
   }

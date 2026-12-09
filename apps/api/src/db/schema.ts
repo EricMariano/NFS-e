@@ -1,4 +1,5 @@
-import { index, pgTable, text, timestamp, uniqueIndex, uuid, bigserial } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { bigserial, check, index, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 // Valores monetários e alíquotas: numeric com mode 'string' (nunca number).
 
@@ -51,4 +52,45 @@ export const tentativasLogin = pgTable(
     em: timestamp('em', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('tentativas_login_chave_idx').on(t.chave, t.em)],
+);
+
+/**
+ * Prestador: a empresa que emite a nota. Pertence a uma conta (ADR 0008); o CNPJ é
+ * único dentro da conta. Dados fixos que a DPS do Prestador do Simples exige ficam aqui.
+ */
+export const prestadores = pgTable(
+  'prestadores',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => contas.id, { onDelete: 'cascade' }),
+    cnpj: text('cnpj').notNull(), // 14 dígitos, sem máscara
+    razaoSocial: text('razao_social').notNull(),
+    nomeFantasia: text('nome_fantasia'),
+    // Município do endereço no cadastro CNPJ: vira cLocEmi da DPS (IBGE, 7 dígitos).
+    codigoMunicipio: text('codigo_municipio').notNull(),
+    inscricaoMunicipal: text('inscricao_municipal'),
+    email: text('email').notNull(),
+    // prest/regTrib/opSimpNac: 3 = ME/EPP. MEI (2) está fora do MVP.
+    opSimpNac: smallint('op_simp_nac').notNull().default(3),
+    // prest/regTrib/regApTribSN: 1 = tributos federais e ISSQN apurados pelo Simples.
+    regApTribSN: smallint('reg_ap_trib_sn').notNull().default(1),
+    // Anexo da LC 123/2006 padrão: I a V.
+    anexoPadrao: text('anexo_padrao').notNull(),
+    // serv/cServ/cAtvSN padrão (7, 8, 9, 10 a 14, 90); cada serviço pode sobrescrever (F2.3).
+    atividadeSnPadrao: smallint('atividade_sn_padrao'),
+    // Certificado A1: só metadados; o arquivo e a senha ficam cifrados no emissor (ADR 0009). Preenchidos na F2.2.
+    certificadoId: text('certificado_id'),
+    certificadoTitular: text('certificado_titular'),
+    certificadoValidoAte: timestamp('certificado_valido_ate', { withTimezone: true }),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('prestadores_conta_cnpj_uq').on(t.contaId, t.cnpj),
+    check('prestadores_op_simp_nac_ck', sql`${t.opSimpNac} = 3`),
+    check('prestadores_reg_ap_trib_sn_ck', sql`${t.regApTribSN} between 1 and 3`),
+    check('prestadores_anexo_ck', sql`${t.anexoPadrao} in ('I','II','III','IV','V')`),
+  ],
 );

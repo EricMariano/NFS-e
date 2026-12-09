@@ -15,6 +15,13 @@
       "when": 1796791964486,
       "tag": "0001_contas_usuarios_sessoes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796793667604,
+      "tag": "0002_prestadores",
+      "breakpoints": true
     }
   ]
 }
