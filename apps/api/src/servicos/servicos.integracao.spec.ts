@@ -124,6 +124,23 @@ describe('servicos (integração)', () => {
     expect(exportacao.corpo.cIndOp).toBeNull();
   });
 
+  it('valida o cIndOp contra o Anexo VII e lista os indicadores', async (ctx) => {
+    if (!noAr) ctx.skip();
+    const { cookie, prestadorId } = await contaComPrestador();
+    const ruim = await criar(cookie, prestadorId, { cIndOp: '999999' });
+    expect(ruim.status).toBe(400);
+    expect(ruim.corpo.message).toMatch(/Anexo VII/);
+    const ok = await criar(cookie, prestadorId, { cIndOp: '100302' });
+    expect(ok.status).toBe(201);
+    expect((await chamar(`/servicos/${ok.corpo.id}`, { metodo: 'PATCH', cookie, corpo: { cIndOp: '999999' } })).status).toBe(400);
+    expect((await chamar(`/servicos/${ok.corpo.id}`, { metodo: 'PATCH', cookie, corpo: { cIndOp: '100301' } })).status).toBe(200);
+
+    const lista = await chamar('/servicos/apoio/indicadores-operacao', { cookie });
+    expect(lista.status).toBe(200);
+    expect(lista.corpo.length).toBeGreaterThan(30);
+    expect(lista.corpo.find((i: { codigo: string }) => i.codigo === '100301')).toMatchObject({ indNFSe: true, tipoOperacao: expect.any(String) });
+  });
+
   it('com a calculadora fora do ar, valida só o formato', async (ctx) => {
     if (!noAr) ctx.skip();
     const { cookie, prestadorId } = await contaComPrestador();

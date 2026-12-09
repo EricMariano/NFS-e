@@ -89,7 +89,8 @@ describe('prestadores (integração)', () => {
 
   const invalidos: [string, object][] = [
     ['CNPJ com DV errado', { cnpj: '12345678000196' }],
-    ['município com DV errado', { codigoMunicipio: '3550309' }],
+    ['município com UF inexistente', { codigoMunicipio: '9950308' }],
+    ['CNPJ alfanumérico com DV errado', { cnpj: '12ABC34501DE34' }],
     ['município curto', { codigoMunicipio: '35503' }],
     ['anexo inexistente', { anexoPadrao: 'VI' }],
     ['atividade inexistente', { atividadeSnPadrao: 5 }],

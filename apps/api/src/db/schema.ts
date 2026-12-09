@@ -65,7 +65,7 @@ export const prestadores = pgTable(
     contaId: uuid('conta_id')
       .notNull()
       .references(() => contas.id, { onDelete: 'cascade' }),
-    cnpj: text('cnpj').notNull(), // 14 dígitos, sem máscara
+    cnpj: text('cnpj').notNull(), // 14 caracteres [0-9A-Z], sem máscara
     razaoSocial: text('razao_social').notNull(),
     nomeFantasia: text('nome_fantasia'),
     // Município do endereço no cadastro CNPJ: vira cLocEmi da DPS (IBGE, 7 dígitos).
@@ -140,5 +140,64 @@ export const servicos = pgTable(
     check('servicos_c_ind_op_ck', sql`${t.cIndOp} is null or ${t.cIndOp} ~ '^[0-9]{6}$'`),
     check('servicos_ind_final_ck', sql`${t.indFinal} in (0,1)`),
     check('servicos_trib_issqn_ck', sql`${t.tribISSQN} between 1 and 4`),
+  ],
+);
+
+/**
+ * Tomador: quem contrata o serviço. Pertence à conta (serve a todos os Prestadores dela).
+ * Três tipos: `pj` (CNPJ nacional), `pf` (CPF) e `exterior` (NIF ou motivo de não ter).
+ * As colunas espelham o grupo `toma` da DPS e o DTO do emissor (docs/pesquisa, seção do `toma`).
+ */
+export const tomadores = pgTable(
+  'tomadores',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => contas.id, { onDelete: 'cascade' }),
+    tipo: text('tipo').notNull(), // pj | pf | exterior
+    cnpj: text('cnpj'), // 14 caracteres [0-9A-Z]; só no tipo pj
+    cpf: text('cpf'), // 11 dígitos; só no tipo pf
+    nif: text('nif'), // 1 a 40 caracteres; exterior (exclusivo com c_nao_nif)
+    // toma/cNaoNIF: 1 = dispensado do NIF, 2 = não exigência do NIF (0 é rejeitado pela Sefin, E0226).
+    cNaoNif: smallint('c_nao_nif'),
+    nome: text('nome').notNull(), // xNome
+    email: text('email'),
+    telefone: text('telefone'), // 6 a 20 dígitos
+    // Endereço (toma/end): xLgr, nro, xCpl, xBairro; todos null = sem endereço (só PF).
+    logradouro: text('logradouro'),
+    numero: text('numero'),
+    complemento: text('complemento'),
+    bairro: text('bairro'),
+    // endNac: município IBGE (7 dígitos) e CEP (8 dígitos).
+    municipio: text('municipio'),
+    cep: text('cep'),
+    // endExt: país ISO 3166 alfa-2 (não BR), código postal, cidade, estado/província/região.
+    pais: text('pais'),
+    codigoPostal: text('codigo_postal'),
+    cidade: text('cidade'),
+    estadoProvincia: text('estado_provincia'),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('tomadores_conta_idx').on(t.contaId, t.nome),
+    // Documento único por conta (índices parciais: a coluna é null nos outros tipos).
+    uniqueIndex('tomadores_conta_cnpj_uq').on(t.contaId, t.cnpj).where(sql`${t.cnpj} is not null`),
+    uniqueIndex('tomadores_conta_cpf_uq').on(t.contaId, t.cpf).where(sql`${t.cpf} is not null`),
+    check('tomadores_tipo_ck', sql`${t.tipo} in ('pj','pf','exterior')`),
+    // Exatamente a identificação do tipo: pj = CNPJ; pf = CPF; exterior = NIF ou cNaoNIF.
+    check(
+      'tomadores_identificacao_ck',
+      sql`(${t.tipo} = 'pj' and ${t.cnpj} ~ '^[0-9A-Z]{14}$' and ${t.cpf} is null and ${t.nif} is null and ${t.cNaoNif} is null)
+        or (${t.tipo} = 'pf' and ${t.cpf} ~ '^[0-9]{11}$' and ${t.cnpj} is null and ${t.nif} is null and ${t.cNaoNif} is null)
+        or (${t.tipo} = 'exterior' and ${t.cnpj} is null and ${t.cpf} is null and ((${t.nif} is not null and ${t.cNaoNif} is null) or (${t.nif} is null and ${t.cNaoNif} in (1,2))))`,
+    ),
+    check('tomadores_nif_ck', sql`${t.nif} is null or length(${t.nif}) between 1 and 40`),
+    check('tomadores_municipio_cep_ck', sql`(${t.municipio} is null and ${t.cep} is null) or (${t.municipio} ~ '^[0-9]{7}$' and ${t.cep} ~ '^[0-9]{8}$')`),
+    check('tomadores_pais_ck', sql`${t.pais} is null or (${t.pais} ~ '^[A-Z]{2}$' and ${t.pais} <> 'BR')`),
+    // Nacional e exterior são exclusivos.
+    check('tomadores_endereco_exclusivo_ck', sql`${t.municipio} is null or ${t.pais} is null`),
+    check('tomadores_telefone_ck', sql`${t.telefone} is null or ${t.telefone} ~ '^[0-9]{6,20}$'`),
   ],
 );

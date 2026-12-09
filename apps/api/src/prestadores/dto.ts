@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
-import { apenasDigitos } from '../comum/documentos.js';
+import { apenasDigitos, normalizarCnpj } from '../comum/documentos.js';
 import { IsCnpj, IsMunicipioIbge } from '../comum/validadores.js';
 
 export const ANEXOS = ['I', 'II', 'III', 'IV', 'V'] as const;
@@ -15,11 +15,12 @@ const aparaOuNulo = ({ value }: { value: unknown }) => {
   const v = value.trim();
   return v === '' ? null : v;
 };
+const comoCnpj = ({ value }: { value: unknown }) => (typeof value === 'string' ? normalizarCnpj(value) : value);
 const soDigitos = ({ value }: { value: unknown }) => (typeof value === 'string' ? apenasDigitos(value) : value);
 
 export class CriarPrestadorDto {
-  @ApiProperty({ example: '12345678000195', description: 'CNPJ; aceita máscara, é guardado só com dígitos.' })
-  @Transform(soDigitos)
+  @ApiProperty({ example: '12345678000195', description: 'CNPJ numérico ou alfanumérico; aceita máscara e minúsculas, é guardado com 14 caracteres [0-9A-Z].' })
+  @Transform(comoCnpj)
   @IsCnpj()
   cnpj!: string;
 

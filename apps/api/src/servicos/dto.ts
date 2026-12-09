@@ -147,3 +147,16 @@ export class NbsQuery {
   limite?: number;
 }
 
+
+export class IndicadorOperacaoDto {
+  @ApiProperty({ example: '100301', description: 'cIndOp, 6 dígitos.' }) codigo!: string;
+  @ApiProperty({ nullable: true, type: String }) tipoOperacao!: string | null;
+  @ApiProperty({ nullable: true, type: String }) caracteristicaFornecimento!: string | null;
+  @ApiProperty({ nullable: true, type: String }) localFornecimento!: string | null;
+  @ApiProperty({ nullable: true, type: String }) dispositivoLegal!: string | null;
+  @ApiProperty({ nullable: true, type: String }) observacao!: string | null;
+  @ApiProperty({ description: 'Usável em NF-e (indNFe).' }) indNFe!: boolean;
+  @ApiProperty({ description: 'Usável em NFS-e (indNFSe).' }) indNFSe!: boolean;
+  @ApiProperty({ description: 'Usável em NFS-e Via (indNFSeVia).' }) indNFSeVia!: boolean;
+  @ApiProperty({ nullable: true, type: String, description: 'Local de incidência do IBS na NFS-e (NFSeLocIncidIBS).' }) localIncidenciaIbs!: string | null;
+}

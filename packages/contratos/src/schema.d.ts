@@ -220,6 +220,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/servicos/apoio/indicadores-operacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista os indicadores de operação (cIndOp) do Anexo VII da NFS-e.
+         * @description Lista local, versionada no repositório (a origem consta em `indicadores-operacao.json`). O cIndOp do serviço é validado contra ela.
+         */
+        get: operations["ServicosApoioController_indicadoresOperacao"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/servicos": {
         parameters: {
             query?: never;
@@ -275,6 +295,43 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/tomadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os Tomadores da conta (filtro opcional por tipo). */
+        get: operations["TomadoresController_listar"];
+        put?: never;
+        /** Cadastra um Tomador (PJ nacional, PF ou exterior) na conta da sessão. */
+        post: operations["TomadoresController_criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tomadores/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalha um Tomador. */
+        get: operations["TomadoresController_obter"];
+        put?: never;
+        post?: never;
+        /** Remove o Tomador. */
+        delete: operations["TomadoresController_remover"];
+        options?: never;
+        head?: never;
+        /** Atualiza o Tomador (o tipo não muda; as regras do tipo valem para o resultado). */
+        patch: operations["TomadoresController_atualizar"];
         trace?: never;
     };
 }
@@ -532,7 +589,7 @@ export interface components {
         };
         CriarPrestadorDto: {
             /**
-             * @description CNPJ; aceita máscara, é guardado só com dígitos.
+             * @description CNPJ numérico ou alfanumérico; aceita máscara e minúsculas, é guardado com 14 caracteres [0-9A-Z].
              * @example 12345678000195
              */
             cnpj: string;
@@ -653,6 +710,26 @@ export interface components {
             /** @example 115022000 */
             codigo: string;
             descricao: string;
+        };
+        IndicadorOperacaoDto: {
+            /**
+             * @description cIndOp, 6 dígitos.
+             * @example 100301
+             */
+            codigo: string;
+            tipoOperacao: string | null;
+            caracteristicaFornecimento: string | null;
+            localFornecimento: string | null;
+            dispositivoLegal: string | null;
+            observacao: string | null;
+            /** @description Usável em NF-e (indNFe). */
+            indNFe: boolean;
+            /** @description Usável em NFS-e (indNFSe). */
+            indNFSe: boolean;
+            /** @description Usável em NFS-e Via (indNFSeVia). */
+            indNFSeVia: boolean;
+            /** @description Local de incidência do IBS na NFS-e (NFSeLocIncidIBS). */
+            localIncidenciaIbs: string | null;
         };
         CriarServicoDto: {
             /**
@@ -777,6 +854,120 @@ export interface components {
              * @enum {number}
              */
             tribISSQN: 1 | 2 | 3 | 4;
+        };
+        EnderecoNacionalDto: {
+            /**
+             * @description Município IBGE, 7 dígitos (cMun).
+             * @example 3304557
+             */
+            municipio: string;
+            /**
+             * @description CEP, 8 dígitos; aceita máscara.
+             * @example 20040020
+             */
+            cep: string;
+        };
+        EnderecoExteriorDto: {
+            /**
+             * @description País ISO 3166 alfa-2, diferente de BR (cPais).
+             * @example US
+             */
+            pais: string;
+            /** @description Código postal (cEndPost). */
+            codigoPostal: string;
+            cidade: string;
+            /** @description Estado, província ou região (xEstProvReg). */
+            estadoProvinciaRegiao: string;
+        };
+        EnderecoDto: {
+            logradouro: string;
+            numero: string;
+            complemento?: Record<string, never> | null;
+            bairro: string;
+            nacional?: components["schemas"]["EnderecoNacionalDto"] | null;
+            exterior?: components["schemas"]["EnderecoExteriorDto"] | null;
+        };
+        CriarTomadorDto: {
+            /**
+             * @description pj: CNPJ nacional (endereço nacional obrigatório). pf: CPF (endereço nacional opcional). exterior: NIF ou motivo de não ter, e endereço no exterior obrigatório.
+             * @enum {string}
+             */
+            tipo: "pj" | "pf" | "exterior";
+            /**
+             * @description Só no tipo pj. CNPJ numérico ou alfanumérico; aceita máscara e minúsculas.
+             * @example 12ABC34501DE35
+             */
+            cnpj?: Record<string, never> | null;
+            /**
+             * @description Só no tipo pf; aceita máscara.
+             * @example 52998224725
+             */
+            cpf?: Record<string, never> | null;
+            /** @description Só no tipo exterior: número de identificação fiscal. Exclusivo com `motivoSemNif`. */
+            nif?: Record<string, never> | null;
+            /**
+             * @description Só no tipo exterior, no lugar do NIF (cNaoNIF): 1 = dispensado do NIF, 2 = não exigência do NIF. 0 é rejeitado pela Sefin.
+             * @enum {number|null}
+             */
+            motivoSemNif?: 1 | 2 | null;
+            /** @description Nome ou razão social (xNome). */
+            nome: string;
+            /** Format: email */
+            email?: Record<string, never> | null;
+            /**
+             * @description De 6 a 20 dígitos; aceita máscara.
+             * @example 1133334444
+             */
+            telefone?: Record<string, never> | null;
+            endereco?: components["schemas"]["EnderecoDto"] | null;
+        };
+        TomadorDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            tipo: "pj" | "pf" | "exterior";
+            cnpj: string | null;
+            cpf: string | null;
+            nif: string | null;
+            /** @enum {number|null} */
+            motivoSemNif: 1 | 2 | null;
+            nome: string;
+            email: string | null;
+            telefone: string | null;
+            endereco: components["schemas"]["EnderecoDto"] | null;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        AtualizarTomadorDto: {
+            /**
+             * @description Só no tipo pj. CNPJ numérico ou alfanumérico; aceita máscara e minúsculas.
+             * @example 12ABC34501DE35
+             */
+            cnpj?: Record<string, never> | null;
+            /**
+             * @description Só no tipo pf; aceita máscara.
+             * @example 52998224725
+             */
+            cpf?: Record<string, never> | null;
+            /** @description Só no tipo exterior: número de identificação fiscal. Exclusivo com `motivoSemNif`. */
+            nif?: Record<string, never> | null;
+            /**
+             * @description Só no tipo exterior, no lugar do NIF (cNaoNIF): 1 = dispensado do NIF, 2 = não exigência do NIF. 0 é rejeitado pela Sefin.
+             * @enum {number|null}
+             */
+            motivoSemNif?: 1 | 2 | null;
+            /** @description Nome ou razão social (xNome). */
+            nome?: string;
+            /** Format: email */
+            email?: Record<string, never> | null;
+            /**
+             * @description De 6 a 20 dígitos; aceita máscara.
+             * @example 1133334444
+             */
+            telefone?: Record<string, never> | null;
+            endereco?: components["schemas"]["EnderecoDto"] | null;
         };
     };
     responses: never;
@@ -1238,6 +1429,25 @@ export interface operations {
             };
         };
     };
+    ServicosApoioController_indicadoresOperacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicadorOperacaoDto"][];
+                };
+            };
+        };
+    };
     ServicosController_listar: {
         parameters: {
             query?: {
@@ -1280,7 +1490,7 @@ export interface operations {
                     "application/json": components["schemas"]["ServicoDto"];
                 };
             };
-            /** @description Formato inválido ou cClassTrib inexistente na lista da calculadora. */
+            /** @description Formato inválido ou cClassTrib ou cIndOp inexistente nas listas oficiais. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1367,7 +1577,7 @@ export interface operations {
                     "application/json": components["schemas"]["ServicoDto"];
                 };
             };
-            /** @description Formato inválido ou cClassTrib inexistente na lista da calculadora. */
+            /** @description Formato inválido ou cClassTrib ou cIndOp inexistente nas listas oficiais. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1409,6 +1619,158 @@ export interface operations {
             };
             /** @description Não existe ou é de outra conta. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TomadoresController_listar: {
+        parameters: {
+            query?: {
+                tipo?: "pj" | "pf" | "exterior";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TomadorDto"][];
+                };
+            };
+        };
+    };
+    TomadoresController_criar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarTomadorDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TomadorDto"];
+                };
+            };
+            /** @description Documento inválido ou campos incompatíveis com o tipo (ex.: exterior sem endereço no exterior). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CNPJ ou CPF já cadastrado nesta conta. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TomadoresController_obter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TomadorDto"];
+                };
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TomadoresController_remover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TomadoresController_atualizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtualizarTomadorDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TomadorDto"];
+                };
+            };
+            /** @description Formato inválido ou resultado incompatível com o tipo. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CNPJ ou CPF já cadastrado nesta conta. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -7,10 +7,10 @@ const criar = (nome: string, teste: (v: string) => boolean, msg: string) => (opc
     opcoes,
   );
 
-/** Espera o valor já sem máscara (use junto com `@Transform(apenasDigitosTransform)`). */
-export const IsCnpj = criar('isCnpj', cnpjValido, 'CNPJ inválido (14 dígitos com dígitos verificadores corretos).');
+/** Espera o valor já sem máscara (use junto com `@Transform` com `normalizarCnpj` ou `apenasDigitos`). */
+export const IsCnpj = criar('isCnpj', cnpjValido, 'CNPJ inválido (14 caracteres, numérico ou alfanumérico, com dígitos verificadores corretos).');
 export const IsCpf = criar('isCpf', cpfValido, 'CPF inválido (11 dígitos com dígitos verificadores corretos).');
-export const IsMunicipioIbge = criar('isMunicipioIbge', municipioIbgeValido, 'código de município IBGE inválido (7 dígitos).');
+export const IsMunicipioIbge = criar('isMunicipioIbge', municipioIbgeValido, 'código de município IBGE inválido (7 dígitos, começando por código de UF).');
 
 const soNDigitos = (n: number) => (v: string) => new RegExp(`^\\d{${n}}$`).test(v);
 /** Códigos numéricos de tamanho fixo da DPS: NBS (9), cTribNac e cClassTrib (6), CST (3). */

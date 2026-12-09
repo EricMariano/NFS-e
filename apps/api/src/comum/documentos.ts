@@ -1,9 +1,9 @@
-// Validação de CPF, CNPJ e código de município IBGE. Módulo puro, sem dependências.
+// Validação de CPF, CNPJ (numérico e alfanumérico) e código de município IBGE. Módulo puro, sem dependências.
 
 /** Remove tudo que não é dígito. */
 export const apenasDigitos = (v: string) => v.replace(/\D/g, '');
 
-const todosIguais = (d: string) => /^(\d)\1*$/.test(d);
+const todosIguais = (d: string) => /^(.)\1*$/.test(d);
 
 // Dígito verificador módulo 11 com os pesos dados (CPF e CNPJ).
 function dvMod11(digitos: number[], pesos: number[]): number {
@@ -21,28 +21,33 @@ export function cpfValido(cpf: string): boolean {
   return n[9] === d1 && n[10] === d2;
 }
 
+/** Normaliza CNPJ digitado: tira pontuação e espaços e põe letras em maiúsculo (CNPJ alfanumérico). */
+export const normalizarCnpj = (v: string) => v.replace(/[.\-/\s]/g, '').toUpperCase();
+
 /**
- * CNPJ com 14 dígitos (sem máscara) e dígitos verificadores corretos.
- * Só numérico: o CNPJ alfanumérico (a partir de jul/2026) não é suportado ainda.
+ * CNPJ de 14 caracteres [0-9A-Z] (sem máscara): 12 da raiz/ordem (numérica ou
+ * alfanumérica) e 2 dígitos verificadores numéricos. Regra do DV conforme a Receita
+ * Federal (CNPJ Alfanumérico, vigente desde jul/2026): cada caractere vale seu código
+ * ASCII menos 48 ('0'..'9' = 0..9, 'A'..'Z' = 17..42); pesos e módulo 11 do CNPJ numérico.
  */
 export function cnpjValido(cnpj: string): boolean {
-  if (!/^\d{14}$/.test(cnpj) || todosIguais(cnpj)) return false;
-  const n = [...cnpj].map(Number);
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(cnpj) || todosIguais(cnpj)) return false;
+  const n = [...cnpj].map((c) => c.charCodeAt(0) - 48);
   const d1 = dvMod11(n.slice(0, 12), [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
   const d2 = dvMod11(n.slice(0, 13), [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
   return n[12] === d1 && n[13] === d2;
 }
 
+/** Códigos IBGE de UF (2 primeiros dígitos do código de município). */
+export const CODIGOS_UF = new Set([
+  '11', '12', '13', '14', '15', '16', '17', '21', '22', '23', '24', '25', '26', '27', '28', '29',
+  '31', '32', '33', '35', '41', '42', '43', '50', '51', '52', '53',
+]);
+
 /**
- * Código de município IBGE: 7 dígitos, o último é verificador (pesos 1 e 2
- * alternados sobre os 6 primeiros, somando os algarismos dos produtos). A regra do
- * dígito é a convencional do IBGE; não a localizei em fonte primária (ver pesquisa).
+ * Código de município IBGE: só o formato (7 dígitos, começando por código de UF existente).
+ * Não confere o dígito verificador: há códigos oficiais que não batem com a regra convencional.
  */
 export function municipioIbgeValido(codigo: string): boolean {
-  if (!/^\d{7}$/.test(codigo) || codigo.startsWith('0')) return false;
-  const soma = [...codigo.slice(0, 6)].reduce((acc, ch, i) => {
-    const p = Number(ch) * (i % 2 === 0 ? 1 : 2);
-    return acc + Math.floor(p / 10) + (p % 10);
-  }, 0);
-  return (10 - (soma % 10)) % 10 === Number(codigo[6]);
+  return /^\d{7}$/.test(codigo) && CODIGOS_UF.has(codigo.slice(0, 2));
 }

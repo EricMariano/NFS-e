@@ -4,6 +4,7 @@ import { DB, type Db } from '../db/db.module.js';
 import { prestadores, servicos } from '../db/schema.js';
 import { CAMPOS_CLASSIFICACAO, type AtualizarServicoDto, type CriarServicoDto, type ServicoDto } from './dto.js';
 import { ClassificacoesService } from './classificacoes.service.js';
+import { indicadorOperacaoExiste } from './indicadores-operacao.js';
 
 type Linha = typeof servicos.$inferSelect;
 
@@ -41,6 +42,13 @@ export class ServicosService {
     }
   }
 
+  /** cIndOp precisa constar no Anexo VII (lista local). */
+  private validarIndicadorOperacao(cIndOp: string | null | undefined) {
+    if (cIndOp && !indicadorOperacaoExiste(cIndOp)) {
+      throw new BadRequestException(`cIndOp ${cIndOp} não existe na lista de indicadores de operação (Anexo VII da NFS-e).`);
+    }
+  }
+
   async criar(contaId: string, dto: CriarServicoDto) {
     const [prestador] = await this.db
       .select({ id: prestadores.id })
@@ -48,6 +56,7 @@ export class ServicosService {
       .where(and(eq(prestadores.id, dto.prestadorId), eq(prestadores.contaId, contaId)));
     if (!prestador) throw new NotFoundException('Prestador não encontrado.');
     await this.validarClassificacao(dto.cClassTrib, dto.cst);
+    this.validarIndicadorOperacao(dto.cIndOp);
     const [s] = await this.db
       .insert(servicos)
       .values({
@@ -96,6 +105,7 @@ export class ServicosService {
     if (mudancas.cClassTrib !== undefined || mudancas.cst !== undefined) {
       await this.validarClassificacao(mudancas.cClassTrib ?? atual.cClassTrib, mudancas.cst ?? atual.cst);
     }
+    this.validarIndicadorOperacao(mudancas.cIndOp);
     const [s] = await this.db
       .update(servicos)
       .set({ ...mudancas, ...(classificacaoMudou ? { confirmadoEm: null } : {}), atualizadoEm: new Date() })

@@ -7,8 +7,9 @@ import { IdParams } from '../prestadores/dto.js';
 import { ErroServicoExterno } from '../calculadoras/http.js';
 import { ClassificacoesService } from './classificacoes.service.js';
 import {
-  AtualizarServicoDto, ClassificacaoOpcaoDto, ClassificacoesQuery, CriarServicoDto, ListarServicosQuery, NbsOpcaoDto, NbsQuery, ServicoDto,
+  AtualizarServicoDto, ClassificacaoOpcaoDto, ClassificacoesQuery, CriarServicoDto, IndicadorOperacaoDto, ListarServicosQuery, NbsOpcaoDto, NbsQuery, ServicoDto,
 } from './dto.js';
+import { INDICADORES_OPERACAO } from './indicadores-operacao.js';
 import { ServicosService } from './servicos.service.js';
 
 /** Calculadora fora do ar ou com erro vira 502; 404 dela (código desconhecido) vira 404. */
@@ -54,6 +55,16 @@ export class ServicosApoioController {
   nbs(@Query() { q, cClassTrib, limite }: NbsQuery) {
     return traduzindo(this.classificacoes.nbs({ q, cClassTrib, limite }));
   }
+
+  @ApiOperation({
+    summary: 'Lista os indicadores de operação (cIndOp) do Anexo VII da NFS-e.',
+    description: 'Lista local, versionada no repositório (a origem consta em `indicadores-operacao.json`). O cIndOp do serviço é validado contra ela.',
+  })
+  @ApiOkResponse({ type: IndicadorOperacaoDto, isArray: true })
+  @Get('indicadores-operacao')
+  indicadoresOperacao() {
+    return INDICADORES_OPERACAO;
+  }
 }
 
 @ApiTags('servicos')
@@ -64,7 +75,7 @@ export class ServicosController {
 
   @ApiOperation({ summary: 'Cadastra um serviço de um Prestador da conta (nasce sem confirmação).' })
   @ApiCreatedResponse({ type: ServicoDto })
-  @ApiBadRequestResponse({ description: 'Formato inválido ou cClassTrib inexistente na lista da calculadora.' })
+  @ApiBadRequestResponse({ description: 'Formato inválido ou cClassTrib ou cIndOp inexistente nas listas oficiais.' })
   @ApiNotFoundResponse({ description: 'Prestador não existe ou é de outra conta.' })
   @Post()
   criar(@ContaId() contaId: string, @Body() dto: CriarServicoDto) {
@@ -91,7 +102,7 @@ export class ServicosController {
     description: 'Alterar NBS, cTribNac, cClassTrib, CST, cIndOp, cAtivSN ou tribISSQN zera `confirmadoEm`.',
   })
   @ApiOkResponse({ type: ServicoDto })
-  @ApiBadRequestResponse({ description: 'Formato inválido ou cClassTrib inexistente na lista da calculadora.' })
+  @ApiBadRequestResponse({ description: 'Formato inválido ou cClassTrib ou cIndOp inexistente nas listas oficiais.' })
   @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
   @Patch(':id')
   atualizar(@ContaId() contaId: string, @Param() { id }: IdParams, @Body() dto: AtualizarServicoDto) {
