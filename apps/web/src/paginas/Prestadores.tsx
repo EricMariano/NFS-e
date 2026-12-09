@@ -89,6 +89,8 @@ function FormularioPrestador({ prestador, aoSalvar, aoFechar }: { prestador: Pre
     anexoPadrao: prestador?.anexoPadrao ?? 'III',
     atividadeSnPadrao: prestador?.atividadeSnPadrao?.toString() ?? '',
     regApTribSN: String(prestador?.regApTribSN ?? 1),
+    dataInicioAtividade: prestador?.dataInicioAtividade ?? '',
+    dataOpcaoSimples: prestador?.dataOpcaoSimples ?? '',
   });
   const campo = (k: keyof typeof v) => ({ value: v[k], onChange: (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value }) });
 
@@ -103,6 +105,8 @@ function FormularioPrestador({ prestador, aoSalvar, aoFechar }: { prestador: Pre
       anexoPadrao: v.anexoPadrao as CriarPrestador['anexoPadrao'],
       atividadeSnPadrao: v.atividadeSnPadrao === '' ? null : (Number(v.atividadeSnPadrao) as CriarPrestador['atividadeSnPadrao']),
       regApTribSN: Number(v.regApTribSN) as CriarPrestador['regApTribSN'],
+      dataInicioAtividade: textoOuNulo(v.dataInicioAtividade),
+      dataOpcaoSimples: textoOuNulo(v.dataOpcaoSimples),
     };
     const dados = prestador ? comuns : { ...comuns, cnpj: v.cnpj.trim() };
     salvar.mutate({ id: prestador?.id, dados }, { onSuccess: aoSalvar });
@@ -167,6 +171,15 @@ function FormularioPrestador({ prestador, aoSalvar, aoFechar }: { prestador: Pre
             ))}
           </select>
         </label>
+        <label>
+          Data de início de atividade (abertura do CNPJ, opcional)
+          <input type="date" {...campo('dataInicioAtividade')} />
+        </label>
+        <label>
+          Data de opção pelo Simples (opcional)
+          <input type="date" {...campo('dataOpcaoSimples')} />
+        </label>
+        <p className="detalhe">A data de início só importa para empresas com até 13 meses de atividade: ela muda o cálculo da alíquota efetiva.</p>
         {salvar.error && <p role="alert" className="erro">{salvar.error.message}</p>}
         <div className="acoes">
           <button type="submit" disabled={salvar.isPending}>

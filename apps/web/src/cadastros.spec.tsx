@@ -78,6 +78,7 @@ it('cadastra um Prestador e o mostra na lista', async () => {
   expect(await post.json()).toEqual({
     cnpj: '12345678000195', razaoSocial: 'Acme TI Ltda', nomeFantasia: null, codigoMunicipio: '3550308', inscricaoMunicipal: null,
     email: 'contato@acme.com', anexoPadrao: 'III', atividadeSnPadrao: null, regApTribSN: 1,
+    dataInicioAtividade: null, dataOpcaoSimples: null,
   });
   // Depois de salvar, o formulário passa para o modo de edição, com o envio do certificado.
   expect(await screen.findByRole('heading', { name: 'Editar Prestador' })).toBeInTheDocument();

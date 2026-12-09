@@ -1717,6 +1717,425 @@
           "notas"
         ]
       }
+    },
+    "/prestadores/{id}/movimentos": {
+      "get": {
+        "operationId": "SimplesController_listar",
+        "parameters": [
+          {
+            "name": "de",
+            "required": false,
+            "in": "query",
+            "description": "Primeira competência (AAAA-MM), inclusive.",
+            "schema": {
+              "example": "2026-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "ate",
+            "required": false,
+            "in": "query",
+            "description": "Última competência (AAAA-MM), inclusive.",
+            "schema": {
+              "example": "2026-12",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MovimentoDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Intervalo inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Prestador não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Lista a receita e a folha lançadas por mês, em ordem de competência, com intervalo opcional.",
+        "tags": [
+          "simples"
+        ]
+      }
+    },
+    "/prestadores/{id}/movimentos/{competencia}/sugestao": {
+      "get": {
+        "description": "Soma `valorServico` das notas `emitida` do Prestador com data de emissão no mês. Só sugere: nada é gravado; o usuário decide se usa (`PUT` com `origemReceita: notas`).",
+        "operationId": "SimplesController_sugerir",
+        "parameters": [
+          {
+            "name": "competencia",
+            "required": true,
+            "in": "path",
+            "description": "Competência, AAAA-MM.",
+            "schema": {
+              "example": "2027-03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SugestaoReceitaDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Prestador não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Sugere a receita do mês pela soma das NFS-e emitidas.",
+        "tags": [
+          "simples"
+        ]
+      }
+    },
+    "/prestadores/{id}/movimentos/{competencia}": {
+      "put": {
+        "operationId": "SimplesController_salvar",
+        "parameters": [
+          {
+            "name": "competencia",
+            "required": true,
+            "in": "path",
+            "description": "Competência, AAAA-MM.",
+            "schema": {
+              "example": "2027-03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalvarMovimentoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovimentoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Valores ou competência inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Prestador não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Lança (ou substitui) a receita e a folha de um mês.",
+        "tags": [
+          "simples"
+        ]
+      },
+      "delete": {
+        "operationId": "SimplesController_remover",
+        "parameters": [
+          {
+            "name": "competencia",
+            "required": true,
+            "in": "path",
+            "description": "Competência, AAAA-MM.",
+            "schema": {
+              "example": "2027-03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "Prestador ou lançamento inexistente, ou de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Remove o lançamento de um mês (o mês volta a contar como sem lançamento).",
+        "tags": [
+          "simples"
+        ]
+      }
+    },
+    "/prestadores/{id}/aliquota-efetiva": {
+      "get": {
+        "description": "Monta RBT12 e folha a partir dos lançamentos mensais e das datas do cadastro. Devolve `aliquotasEfetivas` (formato da calculadora; ausente em 2026), a memória de cálculo, os meses sem lançamento, avisos e, se o usuário informou o extrato do DAS, a conferência.",
+        "operationId": "SimplesController_aliquotaEfetiva",
+        "parameters": [
+          {
+            "name": "competencia",
+            "required": true,
+            "in": "query",
+            "description": "Período de apuração (AAAA-MM).",
+            "schema": {
+              "example": "2027-03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AliquotaEfetivaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Competência inválida.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Prestador não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Campo `codigo`: FORA_DO_ESCOPO (RBT12 acima de R$ 3,6 milhões), ACIMA_DO_LIMITE_EPP (acima de R$ 4,8 milhões) ou ENTRADA_INVALIDA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Calcula a alíquota efetiva do Simples do Prestador numa competência (ADR 0001).",
+        "tags": [
+          "simples"
+        ]
+      }
+    },
+    "/prestadores/{id}/conferencias-das/{competencia}": {
+      "put": {
+        "description": "Só para conferência: a diferença aparece em `GET aliquota-efetiva` e não altera o cálculo.",
+        "operationId": "SimplesController_conferir",
+        "parameters": [
+          {
+            "name": "competencia",
+            "required": true,
+            "in": "path",
+            "description": "Competência, AAAA-MM.",
+            "schema": {
+              "example": "2027-03",
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalvarConferenciaDasDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConferenciaDasDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Alíquota inválida (0 a 100, até 4 casas).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Prestador não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Informa a alíquota efetiva do extrato do DAS de uma competência.",
+        "tags": [
+          "simples"
+        ]
+      }
     }
   },
   "info": {
@@ -2472,6 +2891,19 @@
             "minimum": 1,
             "maximum": 49999,
             "description": "Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1."
+          },
+          "dataInicioAtividade": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2024-03-15",
+            "description": "Data de abertura do CNPJ (início de atividade). Só importa para empresas com até 13 meses de atividade: muda o cálculo do RBT12."
+          },
+          "dataOpcaoSimples": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Data da opção pelo Simples Nacional (informativa)."
           }
         },
         "required": [
@@ -2544,6 +2976,16 @@
             "maximum": 49999,
             "description": "Série da DPS das notas novas."
           },
+          "dataInicioAtividade": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "dataOpcaoSimples": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
           "certificadoId": {
             "type": "string",
             "nullable": true,
@@ -2580,6 +3022,8 @@
           "anexoPadrao",
           "atividadeSnPadrao",
           "serieDps",
+          "dataInicioAtividade",
+          "dataOpcaoSimples",
           "certificadoId",
           "certificadoTitular",
           "certificadoValidoAte",
@@ -2659,6 +3103,19 @@
             "minimum": 1,
             "maximum": 49999,
             "description": "Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1."
+          },
+          "dataInicioAtividade": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "example": "2024-03-15",
+            "description": "Data de abertura do CNPJ (início de atividade). Só importa para empresas com até 13 meses de atividade: muda o cálculo do RBT12."
+          },
+          "dataOpcaoSimples": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Data da opção pelo Simples Nacional (informativa)."
           }
         }
       },
@@ -3795,6 +4252,474 @@
           "total",
           "pagina",
           "limite"
+        ]
+      },
+      "MovimentoDto": {
+        "type": "object",
+        "properties": {
+          "competencia": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "receitaBruta": {
+            "type": "string",
+            "example": "60000.00"
+          },
+          "folha": {
+            "type": "string",
+            "example": "20000.00"
+          },
+          "origemReceita": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "notas"
+            ]
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "competencia",
+          "receitaBruta",
+          "folha",
+          "origemReceita",
+          "criadoEm",
+          "atualizadoEm"
+        ]
+      },
+      "SugestaoReceitaDto": {
+        "type": "object",
+        "properties": {
+          "competencia": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "receitaSugerida": {
+            "type": "string",
+            "example": "58000.00",
+            "description": "Soma de `valorServico` das notas `emitida` do Prestador emitidas no mês (data de emissão, fuso de Brasília)."
+          },
+          "quantidadeNotas": {
+            "type": "number",
+            "description": "Quantidade de notas somadas."
+          }
+        },
+        "required": [
+          "competencia",
+          "receitaSugerida",
+          "quantidadeNotas"
+        ]
+      },
+      "SalvarMovimentoDto": {
+        "type": "object",
+        "properties": {
+          "receitaBruta": {
+            "type": "string",
+            "example": "60000.00",
+            "description": "Receita bruta do mês em reais (decimal com ponto, até 2 casas; zero vale)."
+          },
+          "folha": {
+            "type": "string",
+            "example": "20000.00",
+            "description": "Folha do mês: salários, pró-labore e encargos (base do Fator R)."
+          },
+          "origemReceita": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "notas"
+            ],
+            "default": "manual",
+            "description": "`notas` quando a receita veio da soma das NFS-e emitidas (sugestão aceita pelo usuário)."
+          }
+        },
+        "required": [
+          "receitaBruta",
+          "folha"
+        ]
+      },
+      "DetalheAnexoDto": {
+        "type": "object",
+        "properties": {
+          "faixa": {
+            "type": "number"
+          },
+          "aliquotaNominal": {
+            "type": "string"
+          },
+          "parcelaDeduzir": {
+            "type": "string"
+          },
+          "aliquotaEfetiva": {
+            "type": "string",
+            "description": "Alíquota efetiva, em pontos percentuais."
+          },
+          "parcelas": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Percentual de cada tributo, em pontos percentuais."
+          },
+          "parcelasSemRedistribuicao": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Só quando o teto do ISS atua."
+          },
+          "tetoIssAplicado": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "faixa",
+          "aliquotaNominal",
+          "parcelaDeduzir",
+          "aliquotaEfetiva",
+          "parcelas",
+          "tetoIssAplicado"
+        ]
+      },
+      "JanelaDto": {
+        "type": "object",
+        "properties": {
+          "inicio": {
+            "type": "string",
+            "example": "2026-02"
+          },
+          "fim": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "meses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "inicio",
+          "fim",
+          "meses"
+        ]
+      },
+      "InicioAtividadeDto": {
+        "type": "object",
+        "properties": {
+          "mesDeAtividade": {
+            "type": "number"
+          },
+          "regra": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mesDeAtividade",
+          "regra"
+        ]
+      },
+      "FatorRDto": {
+        "type": "object",
+        "properties": {
+          "razao": {
+            "type": "string"
+          },
+          "razaoTruncada": {
+            "type": "string"
+          },
+          "limite": {
+            "type": "string"
+          },
+          "atingeLimite": {
+            "type": "boolean"
+          },
+          "regra": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "razao",
+          "razaoTruncada",
+          "limite",
+          "atingeLimite",
+          "regra"
+        ]
+      },
+      "MemoriaCalculoDto": {
+        "type": "object",
+        "properties": {
+          "competencia": {
+            "type": "string",
+            "example": "2027-03"
+          },
+          "regraJanela": {
+            "type": "string",
+            "enum": [
+              "ate-2026",
+              "a-partir-de-2027"
+            ]
+          },
+          "periodoTabela": {
+            "type": "string"
+          },
+          "janela": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JanelaDto"
+              }
+            ]
+          },
+          "mesesSemLancamento": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inicioAtividade": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InicioAtividadeDto"
+              }
+            ]
+          },
+          "receitaSomada": {
+            "type": "string",
+            "nullable": true
+          },
+          "rbt12": {
+            "type": "string",
+            "nullable": true,
+            "description": "Receita bruta dos últimos 12 meses (RBT12); nula nos 2 primeiros meses de atividade em 2027 ou depois."
+          },
+          "folhaSomada": {
+            "type": "string",
+            "nullable": true
+          },
+          "fatorR": {
+            "$ref": "#/components/schemas/FatorRDto"
+          },
+          "faixa": {
+            "type": "number",
+            "description": "Faixa da tabela (1 a 6)."
+          },
+          "anexoAplicado": {
+            "type": "string",
+            "nullable": true,
+            "example": "III"
+          },
+          "anexos": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DetalheAnexoDto"
+            },
+            "description": "Detalhe por anexo (chaves I, II, III, IV, V)."
+          },
+          "avisos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "competencia",
+          "regraJanela",
+          "periodoTabela",
+          "janela",
+          "mesesSemLancamento",
+          "inicioAtividade",
+          "receitaSomada",
+          "rbt12",
+          "folhaSomada",
+          "fatorR",
+          "faixa",
+          "anexoAplicado",
+          "anexos",
+          "avisos"
+        ]
+      },
+      "ResultadoConferenciaDto": {
+        "type": "object",
+        "properties": {
+          "competencia": {
+            "type": "string",
+            "example": "2027-03"
+          },
+          "aliquotaInformada": {
+            "type": "string",
+            "example": "7.5750"
+          },
+          "valorDas": {
+            "type": "string",
+            "nullable": true,
+            "example": "4545.00"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "anexoConferido": {
+            "type": "string",
+            "example": "III",
+            "description": "Anexo cuja alíquota foi comparada: o aplicado à atividade do Prestador (considerando o Fator R) ou, sem atividade, o Anexo padrão."
+          },
+          "aliquotaCalculada": {
+            "type": "string",
+            "example": "7.5750",
+            "description": "Alíquota efetiva calculada, em pontos percentuais, arredondada a 4 casas só para mostrar."
+          },
+          "diferenca": {
+            "type": "string",
+            "example": "0.0000",
+            "description": "Calculada menos informada, em pontos percentuais (4 casas; pode ser negativa)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confere",
+              "diverge",
+              "sem_conferencia"
+            ],
+            "description": "`confere` se |diferença| ≤ 0,01 ponto percentual; `diverge` se maior."
+          }
+        },
+        "required": [
+          "competencia",
+          "aliquotaInformada",
+          "valorDas",
+          "atualizadoEm",
+          "anexoConferido",
+          "aliquotaCalculada",
+          "diferenca",
+          "status"
+        ]
+      },
+      "AliquotaEfetivaDto": {
+        "type": "object",
+        "properties": {
+          "competencia": {
+            "type": "string",
+            "example": "2027-03"
+          },
+          "aliquotasEfetivas": {
+            "description": "Pronto para a calculadora do Simples. Ausente em 2026: a calculadora recusa NFS-e daquele ano (o Simples ainda não paga CBS/IBS).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AliquotasEfetivasDoc"
+              }
+            ]
+          },
+          "memoria": {
+            "$ref": "#/components/schemas/MemoriaCalculoDto"
+          },
+          "memoriaLegivel": {
+            "description": "A memória de cálculo em frases.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mesesSemLancamento": {
+            "description": "Meses da janela sem lançamento de receita (tratados como zero).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "avisos": {
+            "description": "Avisos do cálculo e do cadastro (ex.: meses sem lançamento, 2026, datas do Prestador).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "conferencia": {
+            "nullable": true,
+            "description": "Conferência com o extrato do DAS; nula se o usuário não informou.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResultadoConferenciaDto"
+              }
+            ]
+          },
+          "statusConferencia": {
+            "type": "string",
+            "enum": [
+              "confere",
+              "diverge",
+              "sem_conferencia"
+            ]
+          }
+        },
+        "required": [
+          "competencia",
+          "memoria",
+          "memoriaLegivel",
+          "mesesSemLancamento",
+          "avisos",
+          "conferencia",
+          "statusConferencia"
+        ]
+      },
+      "SalvarConferenciaDasDto": {
+        "type": "object",
+        "properties": {
+          "aliquotaInformada": {
+            "type": "string",
+            "example": "7.5750",
+            "description": "Alíquota efetiva do extrato do DAS, em pontos percentuais (decimal com ponto, até 4 casas)."
+          },
+          "valorDas": {
+            "type": "string",
+            "nullable": true,
+            "example": "4545.00",
+            "description": "Valor do DAS no extrato, se o usuário quiser guardá-lo."
+          }
+        },
+        "required": [
+          "aliquotaInformada"
+        ]
+      },
+      "ConferenciaDasDto": {
+        "type": "object",
+        "properties": {
+          "competencia": {
+            "type": "string",
+            "example": "2027-03"
+          },
+          "aliquotaInformada": {
+            "type": "string",
+            "example": "7.5750"
+          },
+          "valorDas": {
+            "type": "string",
+            "nullable": true,
+            "example": "4545.00"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "competencia",
+          "aliquotaInformada",
+          "valorDas",
+          "atualizadoEm"
         ]
       }
     }

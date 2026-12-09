@@ -432,6 +432,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prestadores/{id}/movimentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista a receita e a folha lançadas por mês, em ordem de competência, com intervalo opcional. */
+        get: operations["SimplesController_listar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prestadores/{id}/movimentos/{competencia}/sugestao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sugere a receita do mês pela soma das NFS-e emitidas.
+         * @description Soma `valorServico` das notas `emitida` do Prestador com data de emissão no mês. Só sugere: nada é gravado; o usuário decide se usa (`PUT` com `origemReceita: notas`).
+         */
+        get: operations["SimplesController_sugerir"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prestadores/{id}/movimentos/{competencia}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lança (ou substitui) a receita e a folha de um mês. */
+        put: operations["SimplesController_salvar"];
+        post?: never;
+        /** Remove o lançamento de um mês (o mês volta a contar como sem lançamento). */
+        delete: operations["SimplesController_remover"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prestadores/{id}/aliquota-efetiva": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calcula a alíquota efetiva do Simples do Prestador numa competência (ADR 0001).
+         * @description Monta RBT12 e folha a partir dos lançamentos mensais e das datas do cadastro. Devolve `aliquotasEfetivas` (formato da calculadora; ausente em 2026), a memória de cálculo, os meses sem lançamento, avisos e, se o usuário informou o extrato do DAS, a conferência.
+         */
+        get: operations["SimplesController_aliquotaEfetiva"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prestadores/{id}/conferencias-das/{competencia}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Informa a alíquota efetiva do extrato do DAS de uma competência.
+         * @description Só para conferência: a diferença aparece em `GET aliquota-efetiva` e não altera o cálculo.
+         */
+        put: operations["SimplesController_conferir"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -738,6 +833,17 @@ export interface components {
             regApTribSN: 1 | 2 | 3;
             /** @description Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1. */
             serieDps?: number;
+            /**
+             * Format: date
+             * @description Data de abertura do CNPJ (início de atividade). Só importa para empresas com até 13 meses de atividade: muda o cálculo do RBT12.
+             * @example 2024-03-15
+             */
+            dataInicioAtividade?: string | null;
+            /**
+             * Format: date
+             * @description Data da opção pelo Simples Nacional (informativa).
+             */
+            dataOpcaoSimples?: string | null;
         };
         PrestadorDto: {
             /** Format: uuid */
@@ -760,6 +866,10 @@ export interface components {
             atividadeSnPadrao: number | null;
             /** @description Série da DPS das notas novas. */
             serieDps: number;
+            /** Format: date */
+            dataInicioAtividade: string | null;
+            /** Format: date */
+            dataOpcaoSimples: string | null;
             /** @description Preenchido no upload do certificado. */
             certificadoId: string | null;
             certificadoTitular: string | null;
@@ -801,6 +911,17 @@ export interface components {
             regApTribSN: 1 | 2 | 3;
             /** @description Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1. */
             serieDps?: number;
+            /**
+             * Format: date
+             * @description Data de abertura do CNPJ (início de atividade). Só importa para empresas com até 13 meses de atividade: muda o cálculo do RBT12.
+             * @example 2024-03-15
+             */
+            dataInicioAtividade?: string | null;
+            /**
+             * Format: date
+             * @description Data da opção pelo Simples Nacional (informativa).
+             */
+            dataOpcaoSimples?: string | null;
         };
         EnviarCertificadoMultipartDto: {
             /**
@@ -1268,6 +1389,176 @@ export interface components {
             total: number;
             pagina: number;
             limite: number;
+        };
+        MovimentoDto: {
+            /** @example 2027-01 */
+            competencia: string;
+            /** @example 60000.00 */
+            receitaBruta: string;
+            /** @example 20000.00 */
+            folha: string;
+            /** @enum {string} */
+            origemReceita: "manual" | "notas";
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        SugestaoReceitaDto: {
+            /** @example 2027-01 */
+            competencia: string;
+            /**
+             * @description Soma de `valorServico` das notas `emitida` do Prestador emitidas no mês (data de emissão, fuso de Brasília).
+             * @example 58000.00
+             */
+            receitaSugerida: string;
+            /** @description Quantidade de notas somadas. */
+            quantidadeNotas: number;
+        };
+        SalvarMovimentoDto: {
+            /**
+             * @description Receita bruta do mês em reais (decimal com ponto, até 2 casas; zero vale).
+             * @example 60000.00
+             */
+            receitaBruta: string;
+            /**
+             * @description Folha do mês: salários, pró-labore e encargos (base do Fator R).
+             * @example 20000.00
+             */
+            folha: string;
+            /**
+             * @description `notas` quando a receita veio da soma das NFS-e emitidas (sugestão aceita pelo usuário).
+             * @default manual
+             * @enum {string}
+             */
+            origemReceita: "manual" | "notas";
+        };
+        DetalheAnexoDto: {
+            faixa: number;
+            aliquotaNominal: string;
+            parcelaDeduzir: string;
+            /** @description Alíquota efetiva, em pontos percentuais. */
+            aliquotaEfetiva: string;
+            /** @description Percentual de cada tributo, em pontos percentuais. */
+            parcelas: {
+                [key: string]: string;
+            };
+            /** @description Só quando o teto do ISS atua. */
+            parcelasSemRedistribuicao?: {
+                [key: string]: string;
+            };
+            tetoIssAplicado: boolean;
+        };
+        JanelaDto: {
+            /** @example 2026-02 */
+            inicio: string;
+            /** @example 2027-01 */
+            fim: string;
+            meses: string[];
+        };
+        InicioAtividadeDto: {
+            mesDeAtividade: number;
+            regra: string;
+        };
+        FatorRDto: {
+            razao: string;
+            razaoTruncada: string;
+            limite: string;
+            atingeLimite: boolean;
+            regra: string;
+        };
+        MemoriaCalculoDto: {
+            /** @example 2027-03 */
+            competencia: string;
+            /** @enum {string} */
+            regraJanela: "ate-2026" | "a-partir-de-2027";
+            periodoTabela: string;
+            janela: components["schemas"]["JanelaDto"] | null;
+            mesesSemLancamento: string[];
+            inicioAtividade: components["schemas"]["InicioAtividadeDto"] | null;
+            receitaSomada: string | null;
+            /** @description Receita bruta dos últimos 12 meses (RBT12); nula nos 2 primeiros meses de atividade em 2027 ou depois. */
+            rbt12: string | null;
+            folhaSomada: string | null;
+            fatorR: components["schemas"]["FatorRDto"];
+            /** @description Faixa da tabela (1 a 6). */
+            faixa: number;
+            /** @example III */
+            anexoAplicado: string | null;
+            /** @description Detalhe por anexo (chaves I, II, III, IV, V). */
+            anexos: {
+                [key: string]: components["schemas"]["DetalheAnexoDto"];
+            };
+            avisos: string[];
+        };
+        ResultadoConferenciaDto: {
+            /** @example 2027-03 */
+            competencia: string;
+            /** @example 7.5750 */
+            aliquotaInformada: string;
+            /** @example 4545.00 */
+            valorDas: string | null;
+            /** Format: date-time */
+            atualizadoEm: string;
+            /**
+             * @description Anexo cuja alíquota foi comparada: o aplicado à atividade do Prestador (considerando o Fator R) ou, sem atividade, o Anexo padrão.
+             * @example III
+             */
+            anexoConferido: string;
+            /**
+             * @description Alíquota efetiva calculada, em pontos percentuais, arredondada a 4 casas só para mostrar.
+             * @example 7.5750
+             */
+            aliquotaCalculada: string;
+            /**
+             * @description Calculada menos informada, em pontos percentuais (4 casas; pode ser negativa).
+             * @example 0.0000
+             */
+            diferenca: string;
+            /**
+             * @description `confere` se |diferença| ≤ 0,01 ponto percentual; `diverge` se maior.
+             * @enum {string}
+             */
+            status: "confere" | "diverge" | "sem_conferencia";
+        };
+        AliquotaEfetivaDto: {
+            /** @example 2027-03 */
+            competencia: string;
+            /** @description Pronto para a calculadora do Simples. Ausente em 2026: a calculadora recusa NFS-e daquele ano (o Simples ainda não paga CBS/IBS). */
+            aliquotasEfetivas?: components["schemas"]["AliquotasEfetivasDoc"];
+            memoria: components["schemas"]["MemoriaCalculoDto"];
+            /** @description A memória de cálculo em frases. */
+            memoriaLegivel: string[];
+            /** @description Meses da janela sem lançamento de receita (tratados como zero). */
+            mesesSemLancamento: string[];
+            /** @description Avisos do cálculo e do cadastro (ex.: meses sem lançamento, 2026, datas do Prestador). */
+            avisos: string[];
+            /** @description Conferência com o extrato do DAS; nula se o usuário não informou. */
+            conferencia: components["schemas"]["ResultadoConferenciaDto"] | null;
+            /** @enum {string} */
+            statusConferencia: "confere" | "diverge" | "sem_conferencia";
+        };
+        SalvarConferenciaDasDto: {
+            /**
+             * @description Alíquota efetiva do extrato do DAS, em pontos percentuais (decimal com ponto, até 4 casas).
+             * @example 7.5750
+             */
+            aliquotaInformada: string;
+            /**
+             * @description Valor do DAS no extrato, se o usuário quiser guardá-lo.
+             * @example 4545.00
+             */
+            valorDas?: string | null;
+        };
+        ConferenciaDasDto: {
+            /** @example 2027-03 */
+            competencia: string;
+            /** @example 7.5750 */
+            aliquotaInformada: string;
+            /** @example 4545.00 */
+            valorDas: string | null;
+            /** Format: date-time */
+            atualizadoEm: string;
         };
     };
     responses: never;
@@ -2433,6 +2724,253 @@ export interface operations {
             };
             /** @description `codigo` EMISSOR_INDISPONIVEL ou DANFSE_INDISPONIVEL. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    SimplesController_listar: {
+        parameters: {
+            query?: {
+                /** @description Primeira competência (AAAA-MM), inclusive. */
+                de?: string;
+                /** @description Última competência (AAAA-MM), inclusive. */
+                ate?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimentoDto"][];
+                };
+            };
+            /** @description Intervalo inválido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Prestador não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    SimplesController_sugerir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Competência, AAAA-MM. */
+                competencia: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SugestaoReceitaDto"];
+                };
+            };
+            /** @description Prestador não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    SimplesController_salvar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Competência, AAAA-MM. */
+                competencia: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarMovimentoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MovimentoDto"];
+                };
+            };
+            /** @description Valores ou competência inválidos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Prestador não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    SimplesController_remover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Competência, AAAA-MM. */
+                competencia: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Prestador ou lançamento inexistente, ou de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    SimplesController_aliquotaEfetiva: {
+        parameters: {
+            query: {
+                /** @description Período de apuração (AAAA-MM). */
+                competencia: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AliquotaEfetivaDto"];
+                };
+            };
+            /** @description Competência inválida. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Prestador não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Campo `codigo`: FORA_DO_ESCOPO (RBT12 acima de R$ 3,6 milhões), ACIMA_DO_LIMITE_EPP (acima de R$ 4,8 milhões) ou ENTRADA_INVALIDA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    SimplesController_conferir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Competência, AAAA-MM. */
+                competencia: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalvarConferenciaDasDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenciaDasDto"];
+                };
+            };
+            /** @description Alíquota inválida (0 a 100, até 4 casas). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Prestador não existe ou é de outra conta. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

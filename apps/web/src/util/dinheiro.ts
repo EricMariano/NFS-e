@@ -42,3 +42,9 @@ export function hojeIso(agora = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${agora.getFullYear()}-${p(agora.getMonth() + 1)}-${p(agora.getDate())}`;
 }
+
+/** "1500.00" (da API) -> "150000", os dígitos da máscara; zero e vazio -> "". */
+export function digitosDeDecimal(decimal: string): string {
+  const [i = '0', c = ''] = decimal.split('.');
+  return digitosDinheiro(`${i}${c.padEnd(2, '0').slice(0, 2)}`);
+}

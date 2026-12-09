@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router';
 import { Layout } from './componentes/Layout';
 import { RotaProtegida } from './componentes/RotaProtegida';
+import { AliquotaEfetivaPagina } from './paginas/AliquotaEfetiva';
 import { Cadastro } from './paginas/Cadastro';
 import { Inicio } from './paginas/Inicio';
 import { NotaDetalhe } from './paginas/NotaDetalhe';
@@ -23,6 +24,7 @@ export function App() {
           <Route path="/notas/nova" element={<NovaNota />} />
           <Route path="/notas/:id" element={<NotaDetalhe />} />
           <Route path="/prestadores" element={<Prestadores />} />
+          <Route path="/aliquota-efetiva" element={<AliquotaEfetivaPagina />} />
           <Route path="/servicos" element={<Servicos />} />
           <Route path="/tomadores" element={<Tomadores />} />
         </Route>

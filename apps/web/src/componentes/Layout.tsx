@@ -17,6 +17,7 @@ export function Layout() {
               <NavLink to="/notas/nova">Nova nota</NavLink>
               <NavLink to="/notas" end>Notas</NavLink>
               <NavLink to="/prestadores">Prestadores</NavLink>
+              <NavLink to="/aliquota-efetiva">Alíquota efetiva</NavLink>
               <NavLink to="/servicos">Serviços</NavLink>
               <NavLink to="/tomadores">Tomadores</NavLink>
               <span className="conta">{sessao.conta.nome}</span>

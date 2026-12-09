@@ -50,6 +50,13 @@
       "when": 1796802781516,
       "tag": "0006_series_dps_por_cnpj",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796803722517,
+      "tag": "0007_movimentos_conferencia_das",
+      "breakpoints": true
     }
   ]
 }

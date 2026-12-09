@@ -16,3 +16,10 @@ const soNDigitos = (n: number) => (v: string) => new RegExp(`^\\d{${n}}$`).test(
 /** Códigos numéricos de tamanho fixo da DPS: NBS (9), cTribNac e cClassTrib (6), CST (3). */
 export const IsCodigoNumerico = (digitos: number, rotulo: string, opcoes?: ValidationOptions) =>
   criar(`isCodigo${digitos}`, soNDigitos(digitos), `${rotulo} deve ter exatamente ${digitos} dígitos.`)(opcoes);
+
+/** Data AAAA-MM-DD existente no calendário. */
+export const IsDataIso = criar(
+  'isDataIso',
+  (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v,
+  'data inválida (esperado AAAA-MM-DD).',
+);

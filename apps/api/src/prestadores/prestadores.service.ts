@@ -22,6 +22,8 @@ const paraDto = (p: Linha): PrestadorDto => ({
   anexoPadrao: p.anexoPadrao,
   atividadeSnPadrao: p.atividadeSnPadrao,
   serieDps: p.serieDps,
+  dataInicioAtividade: p.dataInicioAtividade,
+  dataOpcaoSimples: p.dataOpcaoSimples,
   certificadoId: p.certificadoId,
   certificadoTitular: p.certificadoTitular,
   certificadoValidoAte: p.certificadoValidoAte?.toISOString() ?? null,
@@ -59,6 +61,8 @@ export class PrestadoresService {
           atividadeSnPadrao: dto.atividadeSnPadrao ?? null,
           regApTribSN: dto.regApTribSN ?? 1,
           serieDps: dto.serieDps ?? 1,
+          dataInicioAtividade: dto.dataInicioAtividade ?? null,
+          dataOpcaoSimples: dto.dataOpcaoSimples ?? null,
         })
         .returning();
       return paraDto(p!);

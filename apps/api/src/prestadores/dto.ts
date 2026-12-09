@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import { Transform } from 'class-transformer';
 import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { apenasDigitos, normalizarCnpj } from '../comum/documentos.js';
-import { IsCnpj, IsMunicipioIbge } from '../comum/validadores.js';
+import { IsCnpj, IsDataIso, IsMunicipioIbge } from '../comum/validadores.js';
 
 export const ANEXOS = ['I', 'II', 'III', 'IV', 'V'] as const;
 /** Códigos de atividade do Simples (cAtvSN) da NT 009: ver docs/pesquisa/emissao-nfse-nacional.md. */
@@ -82,6 +82,24 @@ export class CriarPrestadorDto {
   @Min(1)
   @Max(49999)
   serieDps?: number;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    example: '2024-03-15',
+    description: 'Data de abertura do CNPJ (início de atividade). Só importa para empresas com até 13 meses de atividade: muda o cálculo do RBT12.',
+  })
+  @Transform(aparaOuNulo)
+  @IsOptional()
+  @IsDataIso()
+  dataInicioAtividade?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true, description: 'Data da opção pelo Simples Nacional (informativa).' })
+  @Transform(aparaOuNulo)
+  @IsOptional()
+  @IsDataIso()
+  dataOpcaoSimples?: string | null;
 }
 
 /** O CNPJ não muda: identifica o Prestador e o certificado. */
@@ -100,6 +118,8 @@ export class PrestadorDto {
   @ApiProperty({ enum: ANEXOS }) anexoPadrao!: string;
   @ApiProperty({ nullable: true, type: Number }) atividadeSnPadrao!: number | null;
   @ApiProperty({ type: Number, minimum: 1, maximum: 49999, description: 'Série da DPS das notas novas.' }) serieDps!: number;
+  @ApiProperty({ nullable: true, type: String, format: 'date' }) dataInicioAtividade!: string | null;
+  @ApiProperty({ nullable: true, type: String, format: 'date' }) dataOpcaoSimples!: string | null;
   @ApiProperty({ nullable: true, type: String, description: 'Preenchido no upload do certificado.' }) certificadoId!: string | null;
   @ApiProperty({ nullable: true, type: String }) certificadoTitular!: string | null;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' }) certificadoValidoAte!: string | null;

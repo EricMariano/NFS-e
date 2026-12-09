@@ -83,6 +83,9 @@ export const prestadores = pgTable(
     // Certificado A1: só metadados; o arquivo e a senha ficam cifrados no emissor (ADR 0009). Preenchidos na F2.2.
     // Série da DPS usada nas notas novas (1 a 49999: emissão com aplicativo próprio; a 0 fica reservada).
     serieDps: smallint('serie_dps').notNull().default(1),
+    // Data de abertura do CNPJ (início de atividade, para o RBT12 proporcional) e data da opção pelo Simples (F3.3).
+    dataInicioAtividade: date('data_inicio_atividade', { mode: 'string' }),
+    dataOpcaoSimples: date('data_opcao_simples', { mode: 'string' }),
     certificadoId: text('certificado_id'),
     certificadoTitular: text('certificado_titular'),
     certificadoValidoAte: timestamp('certificado_valido_ate', { withTimezone: true }),
@@ -324,5 +327,69 @@ export const outbox = pgTable(
   (t) => [
     uniqueIndex('outbox_tipo_chave_uq').on(t.tipo, t.chaveAgregacao),
     index('outbox_pendentes_idx').on(t.id).where(sql`${t.publicadoEm} is null`),
+  ],
+);
+
+export const ORIGENS_RECEITA = ['manual', 'notas'] as const;
+
+/**
+ * Receita bruta e folha de um mês, lançadas pelo usuário (F3.3). Alimentam o RBT12 e o Fator R.
+ * `folha` = salários + pró-labore + encargos (definição do Fator R em docs/pesquisa/aliquota-efetiva-simples.md, seção 4).
+ * `origem_receita` diz de onde veio a receita: digitada (`manual`) ou a soma das NFS-e emitidas (`notas`).
+ */
+export const movimentosMensais = pgTable(
+  'movimentos_mensais',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => contas.id, { onDelete: 'cascade' }),
+    prestadorId: uuid('prestador_id')
+      .notNull()
+      .references(() => prestadores.id, { onDelete: 'cascade' }),
+    // AAAA-MM
+    competencia: text('competencia').notNull(),
+    receitaBruta: numeric('receita_bruta', { precision: 17, scale: 2, mode: 'string' }).notNull().default('0'),
+    folha: numeric('folha', { precision: 17, scale: 2, mode: 'string' }).notNull().default('0'),
+    origemReceita: text('origem_receita').notNull().default('manual'),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('movimentos_prestador_competencia_uq').on(t.prestadorId, t.competencia),
+    index('movimentos_conta_idx').on(t.contaId),
+    check('movimentos_competencia_ck', sql`${t.competencia} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('movimentos_valores_ck', sql`${t.receitaBruta} >= 0 and ${t.folha} >= 0`),
+    check('movimentos_origem_ck', sql`${t.origemReceita} in ('manual','notas')`),
+  ],
+);
+
+/**
+ * Alíquota efetiva que o usuário leu no extrato do DAS de uma competência (F3.3, ADR 0001), com o valor do DAS
+ * se ele quiser guardá-lo. Serve só para conferir o cálculo do produto; nunca entra no cálculo.
+ */
+export const conferenciasDas = pgTable(
+  'conferencias_das',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => contas.id, { onDelete: 'cascade' }),
+    prestadorId: uuid('prestador_id')
+      .notNull()
+      .references(() => prestadores.id, { onDelete: 'cascade' }),
+    competencia: text('competencia').notNull(),
+    // Em pontos percentuais, até 4 casas (como o extrato mostra).
+    aliquotaInformada: numeric('aliquota_informada', { precision: 8, scale: 4, mode: 'string' }).notNull(),
+    valorDas: numeric('valor_das', { precision: 17, scale: 2, mode: 'string' }),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('conferencias_das_prestador_competencia_uq').on(t.prestadorId, t.competencia),
+    index('conferencias_das_conta_idx').on(t.contaId),
+    check('conferencias_das_competencia_ck', sql`${t.competencia} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('conferencias_das_aliquota_ck', sql`${t.aliquotaInformada} >= 0 and ${t.aliquotaInformada} <= 100`),
+    check('conferencias_das_valor_ck', sql`${t.valorDas} is null or ${t.valorDas} >= 0`),
   ],
 );
