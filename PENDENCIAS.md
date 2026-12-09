@@ -69,3 +69,12 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
 - [ ] **Decidir com contador a classificação de exportação do serviço de TI**
   Para Tomador no exterior, `tribISSQN` 3 com `cPaisResult` (resultado no exterior) ou `tribISSQN` 1 (tributável no município) depende de onde ocorre o resultado do serviço (LC 116/2003). Os CST/cClassTrib de exportação da amostra (410 / 410004) são ilustrativos.
   Como: leve ao contador o cenário (software sob demanda para tomador no exterior, ME/EPP no Anexo III ou V) e anote `tribISSQN`, `cPaisResult`, CST e cClassTrib.
+
+- [ ] **Revisar com o contador as regras da alíquota efetiva de 2027 (F3.1)**
+  O cálculo da alíquota efetiva (ADR 0001) segue `docs/pesquisa/aliquota-efetiva-simples.md`. As tabelas da LC 214/LC 227 foram conferidas célula a célula, mas alguns pontos não têm fonte primária lida ou dependem do PGDAS-RTC, que ainda não saiu. Leve o documento (seção 10) ao contador e confirme:
+  - [ ] Res. CGSN 190 e 196/2026 no DOU (10/8/2026 e 24/11/2026), arts. 21, 22 e 26: a pesquisa leu cópias de terceiros.
+  - [ ] Bordas do Fator R em 2027 (§ 7º do art. 26): folha zero, RBT12 zero, truncamento em 2 casas.
+  - [ ] Quantas casas decimais o extrato do DAS de 2027 mostra. A conferência da F3.3 compara com ele; confira com o primeiro DAS real de 2027.
+  - [ ] Base legal do par "sem redistribuição do ISS" (ISS retido, exportação) na 5ª faixa dos Anexos III e IV.
+  - [ ] A atividade (`cAtivSN`) e o CNAE do seu Prestador: só programação e análogos entram no Fator R (09); outras atividades de TI caem direto no Anexo III (07) ou no IV. A escolha errada muda a alíquota.
+  - [ ] Como a opção semestral pelo regime regular de IBS/CBS desconta as parcelas do DAS quando há redistribuição do ISS.
