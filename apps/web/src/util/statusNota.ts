@@ -1,6 +1,6 @@
 import type { components } from '@nfse/contratos';
 
-export type StatusNota = components['schemas']['NotaDto']['status'];
+export type StatusNota = components['schemas']['NotaListaDto']['status'];
 
 export const STATUS_NOTA: { v: StatusNota; rotulo: string; selo: 'ok' | 'aviso' | 'erro-selo' | 'neutro' }[] = [
   { v: 'rascunho', rotulo: 'Rascunho', selo: 'neutro' },

@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
-import type { Nota } from '../api/notas';
+import type { NotaLista } from '../api/notas';
 import { formatarCompetencia, formatarReais } from '../util/dinheiro';
 import { SeloStatus } from './SeloStatus';
 
-export function TabelaNotas({ notas }: { notas: Nota[] }) {
+export function TabelaNotas({ notas }: { notas: NotaLista[] }) {
   return (
     <ul className="itens">
       {notas.map((n) => (
@@ -16,6 +16,7 @@ export function TabelaNotas({ notas }: { notas: Nota[] }) {
             <div className="detalhe">
               {n.descricao.length > 80 ? `${n.descricao.slice(0, 80)}…` : n.descricao}
             </div>
+            <div className="detalhe">Tomador: {n.tomadorNome}</div>
             <div className="detalhe">
               {formatarReais(n.valorServico)} · competência {formatarCompetencia(n.competencia)}
             </div>

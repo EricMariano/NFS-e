@@ -5,9 +5,10 @@ import { notas, outbox, seriesDps } from '../db/schema.js';
 import { PrestadoresService } from '../prestadores/prestadores.service.js';
 import { ServicosService } from '../servicos/servicos.service.js';
 import { TomadoresService } from '../tomadores/tomadores.service.js';
-import type { CriarNotaDto, FotografiaNotaDto, ListarNotasQuery, NotaDetalheDto, NotaDto, OrigemNota, PaginaNotasDto, StatusNota } from './dto.js';
+import type { CriarNotaDto, FotografiaNotaDto, ListarNotasQuery, NotaDetalheDto, NotaDto, NotaListaDto, OrigemNota, PaginaNotasDto, PreviaIbsCbsDto, StatusNota } from './dto.js';
 import { CANAL_OUTBOX } from '../fila/config.js';
 import { montarIdDps } from './id-dps.js';
+import { PreviaIbsCbsService } from './previa-ibs-cbs.service.js';
 import { dataValida, hojeNoBrasil, normalizarValor } from './regras.js';
 
 type Linha = typeof notas.$inferSelect;
@@ -60,13 +61,11 @@ export class NotasService {
     private readonly prestadores: PrestadoresService,
     private readonly servicos: ServicosService,
     private readonly tomadores: TomadoresService,
+    private readonly previaIbsCbs: PreviaIbsCbsService,
   ) {}
 
-  /**
-   * Valida, reserva o número da DPS e grava nota (`enfileirada`) e outbox numa única
-   * transação: se qualquer passo falhar, nada fica (nem o número consumido).
-   */
-  async criar(contaId: string, dto: CriarNotaDto, origem: OrigemCriacao = { origem: 'manual' }, agora: Date = new Date()): Promise<NotaDetalheDto> {
+  /** Validação comum a `criar` e `previa`: valor, competência, certificado, Serviço confirmado e Tomador. */
+  private async validar(contaId: string, dto: CriarNotaDto, agora: Date) {
     const valor = normalizarValor(dto.valorServico);
     if (!valor) throw new BadRequestException('valorServico deve ser maior que zero, com ponto decimal e no máximo 2 casas (ex.: 1500.00).');
     if (!dataValida(dto.competencia)) throw new BadRequestException('competencia não é uma data válida (AAAA-MM-DD).');
@@ -83,7 +82,24 @@ export class NotasService {
     if (tomador.cnpj !== null && tomador.cnpj === prestador.cnpj) {
       throw regra('TOMADOR_IGUAL_AO_PRESTADOR', 'O Tomador não pode ser o próprio Prestador (E0202).');
     }
+    return { valor, prestador, servico, tomador };
+  }
 
+  /**
+   * Prévia de IBS/CBS: valida como `criar`, mas não grava nada nem reserva número. Informativa: em 2026
+   * (ou se a calculadora falhar) devolve `disponivel: false` com o motivo.
+   */
+  async previa(contaId: string, dto: CriarNotaDto, agora: Date = new Date()): Promise<PreviaIbsCbsDto> {
+    const { valor, prestador, servico } = await this.validar(contaId, dto, agora);
+    return this.previaIbsCbs.calcular({ contaId, prestador, servico, competencia: dto.competencia, valorServico: valor });
+  }
+
+  /**
+   * Valida, reserva o número da DPS e grava nota (`enfileirada`) e outbox numa única
+   * transação: se qualquer passo falhar, nada fica (nem o número consumido).
+   */
+  async criar(contaId: string, dto: CriarNotaDto, origem: OrigemCriacao = { origem: 'manual' }, agora: Date = new Date()): Promise<NotaDetalheDto> {
+    const { valor, prestador, servico, tomador } = await this.validar(contaId, dto, agora);
     const fotografia: FotografiaNotaDto = { prestador, tomador, servico };
     const serie = prestador.serieDps;
 
@@ -155,7 +171,8 @@ export class NotasService {
       this.db.select().from(notas).where(filtro).orderBy(desc(notas.criadoEm), desc(notas.id)).limit(limite).offset((pagina - 1) * limite),
       this.db.select({ total: sql<number>`count(*)::int` }).from(notas).where(filtro),
     ]);
-    return { itens: linhas.map(paraDto), total: contagem!.total, pagina, limite };
+    const itens: NotaListaDto[] = linhas.map((n) => ({ ...paraDto(n), tomadorNome: (n.fotografia as FotografiaNotaDto).tomador.nome }));
+    return { itens, total: contagem!.total, pagina, limite };
   }
 
   async obter(contaId: string, id: string): Promise<NotaDetalheDto> {

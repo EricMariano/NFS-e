@@ -5,7 +5,7 @@ import { notas } from '../db/schema.js';
 import type { JobEmissao } from './config.js';
 import { ProcessadorEmissao } from './processador-emissao.js';
 
-/** Provisório (F4.2): só registra o job e marca a nota como `processando`. A F4.3 substitui. */
+/** Só registra o job e marca a nota como `processando`. Usado nos testes da fila; o worker usa o `ProcessadorEmissaoNfse` (F4.3). */
 @Injectable()
 export class ProcessadorEmissaoPadrao extends ProcessadorEmissao {
   private readonly log = new Logger(ProcessadorEmissaoPadrao.name);

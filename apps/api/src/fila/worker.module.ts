@@ -1,12 +1,16 @@
 import { Inject, Injectable, Logger, Module, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
+import { CalculadorasModule } from '../calculadoras/calculadoras.module.js';
 import { DATABASE_URL_PADRAO, DB, DbModule, type Db } from '../db/db.module.js';
+import { EmissorModule } from '../emissor/emissor.module.js';
+import { PreviaIbsCbsService } from '../notas/previa-ibs-cbs.service.js';
+import { SimplesModule } from '../simples/simples.module.js';
 import { CANAL_OUTBOX, NOME_FILA_EMISSAO, lerConfigFila, type ConfigFila, type JobEmissao } from './config.js';
 import { ConsumidorEmissao } from './consumidor-emissao.js';
 import { OuvinteOutbox } from './ouvinte-outbox.js';
 import { ProcessadorEmissao } from './processador-emissao.js';
-import { ProcessadorEmissaoPadrao } from './processador-emissao.padrao.js';
+import { ProcessadorEmissaoNfse } from './processador-emissao.nfse.js';
 import { PublicadorOutbox } from './publicador-outbox.js';
 
 const CONFIG_FILA = Symbol('CONFIG_FILA');
@@ -52,10 +56,11 @@ export class WorkerRuntime implements OnModuleInit, OnModuleDestroy {
 
 /** Módulo do processo worker (sem HTTP). A API HTTP não importa este módulo. */
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), DbModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), DbModule, CalculadorasModule, EmissorModule, SimplesModule],
   providers: [
     { provide: CONFIG_FILA, useFactory: () => lerConfigFila() },
-    { provide: ProcessadorEmissao, useClass: ProcessadorEmissaoPadrao },
+    PreviaIbsCbsService,
+    { provide: ProcessadorEmissao, useClass: ProcessadorEmissaoNfse },
     WorkerRuntime,
   ],
 })

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { useCriarNota } from '../api/notas';
+import { useCriarNota, usePreviaIbsCbs, type PreviaIbsCbs } from '../api/notas';
 import { usePrestadores } from '../api/prestadores';
 import { useServicos } from '../api/servicos';
 import { useTomadores } from '../api/tomadores';
@@ -28,6 +28,11 @@ export function NovaNota() {
   const servicos = useServicos(prestadorId);
   const servico = servicos.data?.find((s) => s.id === servicoId);
   const tomador = tomadores.data?.find((t) => t.id === tomadorId);
+
+  // Prévia de IBS/CBS: só com Serviço confirmado, Tomador, valor e competência preenchidos (e não futura).
+  const valorPrevia = decimalDeDigitos(digitos);
+  const previaPronta = prestadorId !== '' && tomadorId !== '' && !!servico?.confirmadoEm && valorPrevia !== '' && competencia !== '' && competencia <= hojeIso();
+  const previa = usePreviaIbsCbs(previaPronta ? { prestadorId, tomadorId, servicoId, competencia, valorServico: valorPrevia } : null);
 
   if (prestadores.isPending || tomadores.isPending) return <p>Carregando…</p>;
   if (prestadores.error) return <p role="alert" className="erro">{prestadores.error.message}</p>;
@@ -191,8 +196,10 @@ export function NovaNota() {
             <textarea rows={3} maxLength={1000} value={descricao ?? servico?.descricao ?? ''} onChange={(e) => setDescricao(e.target.value)} />
           </label>
 
-          {/* Prévia de IBS/CBS: virá quando o endpoint de prévia existir (a nota já guarda `ibsCbsPrevia` depois de criada). */}
-          <p className="detalhe">A prévia de IBS e CBS aparecerá aqui em uma próxima versão.</p>
+          <section className="detalhe" aria-label="Prévia de IBS e CBS" aria-live="polite">
+            <strong>Prévia de IBS e CBS</strong>
+            <PreviaTexto pronta={previaPronta} calculando={previa.calculando} erro={!!previa.error} dados={previa.data} />
+          </section>
 
           <button type="submit" disabled={!completo}>
             Revisar
@@ -214,6 +221,10 @@ export function NovaNota() {
             <dd>{formatarCompetencia(competencia)}</dd>
             <dt>Descrição</dt>
             <dd>{textoDescricao}</dd>
+            <dt>IBS e CBS (prévia)</dt>
+            <dd>
+              <PreviaTexto pronta={previaPronta} calculando={previa.calculando} erro={!!previa.error} dados={previa.data} />
+            </dd>
           </dl>
           <p className="detalhe">A emissão é feita na produção restrita (ambiente de testes, sem valor fiscal) e leva alguns instantes.</p>
           {criar.error && <p role="alert" className="erro">{criar.error.message}</p>}
@@ -227,6 +238,28 @@ export function NovaNota() {
           </div>
         </section>
       )}
+    </>
+  );
+}
+
+const pct = (aliquota: string) => `${aliquota.replace('.', ',')}%`;
+
+/** Conteúdo da prévia: valores da calculadora oficial, ou o motivo de não haver. Informativa: nunca bloqueia a emissão. */
+function PreviaTexto({ pronta, calculando, erro, dados }: { pronta: boolean; calculando: boolean; erro: boolean; dados?: PreviaIbsCbs }) {
+  if (!pronta) return <p className="detalhe">Escolha o Tomador, o Serviço e informe o valor e a competência para ver a prévia.</p>;
+  if (calculando) return <p className="detalhe">Calculando…</p>;
+  if (erro || !dados) return <p className="detalhe">Não foi possível calcular a prévia agora. Você ainda pode emitir a nota; o valor oficial vem na NFS-e.</p>;
+  if (!dados.disponivel || !dados.cbs || !dados.ibs || dados.total === null) {
+    return <p className="detalhe">{dados.motivo ?? 'Prévia indisponível.'}</p>;
+  }
+  return (
+    <>
+      <ul className="detalhe">
+        <li>CBS: {formatarReais(dados.cbs.valor)} ({pct(dados.cbs.aliquota)})</li>
+        <li>IBS: {formatarReais(dados.ibs.valor)} ({pct(dados.ibs.aliquota)})</li>
+        <li>Total: {formatarReais(dados.total)}</li>
+      </ul>
+      <p className="detalhe">Valores estimados pela calculadora oficial; o valor oficial vem na NFS-e emitida.</p>
     </>
   );
 }

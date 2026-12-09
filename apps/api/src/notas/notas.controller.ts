@@ -1,11 +1,11 @@
-import { Body, Controller, Get, Param, Post, Query, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import {
   ApiBadGatewayResponse, ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { ContaId } from '../auth/sessao.js';
 import { ErroApiDto } from '../comum/erro.dto.js';
 import { ApiParamId } from '../comum/param.js';
-import { CriarNotaDto, ListarNotasQuery, NotaDetalheDto, NotaIdParams, PaginaNotasDto } from './dto.js';
+import { CriarNotaDto, ListarNotasQuery, NotaDetalheDto, NotaIdParams, PaginaNotasDto, PreviaIbsCbsDto } from './dto.js';
 import { DocumentosNotaService } from './documentos.service.js';
 import { NotasService } from './notas.service.js';
 
@@ -35,6 +35,21 @@ export class NotasController {
   @Post()
   criar(@ContaId() contaId: string, @Body() dto: CriarNotaDto) {
     return this.servico.criar(contaId, dto);
+  }
+
+  @ApiOperation({
+    summary: 'Prévia de IBS/CBS da nota, sem gravar nada.',
+    description:
+      'Mesmo corpo e mesma validação de `POST /notas`, mas não reserva número nem enfileira. Devolve CBS, IBS e total calculados na calculadora oficial do Simples, ou `disponivel: false` com o `motivo` (ex.: em 2026 o Simples não recolhe IBS/CBS na NFS-e). É informativa: o valor oficial vem na NFS-e emitida.',
+  })
+  @ApiOkResponse({ type: PreviaIbsCbsDto })
+  @ApiBadRequestResponse({ type: ErroApiDto, description: 'Dados inválidos (valor, competência, ids).' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Prestador, Tomador ou Serviço inexistente ou de outra conta.' })
+  @ApiUnprocessableEntityResponse({ type: ErroApiDto, description: 'Mesmas regras de negócio de `POST /notas`.' })
+  @Post('previa')
+  @HttpCode(200)
+  previa(@ContaId() contaId: string, @Body() dto: CriarNotaDto) {
+    return this.servico.previa(contaId, dto);
   }
 
   @ApiOperation({ summary: 'Lista as notas da conta, mais recentes primeiro, com filtros e paginação.' })

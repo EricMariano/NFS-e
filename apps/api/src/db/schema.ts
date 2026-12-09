@@ -282,6 +282,9 @@ export const notas = pgTable(
     // IBS/CBS lidos do XML oficial da NFS-e e da prévia da calculadora.
     ibsCbsOficial: jsonb('ibs_cbs_oficial'),
     ibsCbsPrevia: jsonb('ibs_cbs_previa'),
+    // pTotTribSN da DPS (alíquota efetiva aproximada, 2 casas): fixado na 1ª tentativa do job, para o reenvio
+    // levar o mesmo conteúdo (o emissor recusa conteúdo diferente para o mesmo Id).
+    pTotTribSn: numeric('p_tot_trib_sn', { precision: 5, scale: 2, mode: 'string' }),
     criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
     atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
     emitidaEm: timestamp('emitida_em', { withTimezone: true }),

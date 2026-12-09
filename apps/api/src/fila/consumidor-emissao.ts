@@ -20,9 +20,13 @@ export class ConsumidorEmissao {
       concurrency: this.config.concorrencia,
     });
     this.worker.on('error', (e) => this.log.error(`Worker: ${e.message}`));
-    this.worker.on('failed', (job, e) =>
-      this.log.warn(`Job ${job?.id} falhou (tentativa ${job?.attemptsMade}/${job?.opts.attempts}): ${e.message}`),
-    );
+    this.worker.on('failed', (job, e) => {
+      this.log.warn(`Job ${job?.id} falhou (tentativa ${job?.attemptsMade}/${job?.opts.attempts}): ${e.message}`);
+      // Última tentativa: deixa o processador fechar a nota em `erro` com o último motivo.
+      if (job && job.attemptsMade >= (job.opts.attempts ?? 1)) {
+        void this.processador.aoEsgotarTentativas?.(job.data, e).catch((x: Error) => this.log.error(`Job ${job.id}: não registrou o esgotamento: ${x.message}`));
+      }
+    });
     return this.worker.waitUntilReady();
   }
 

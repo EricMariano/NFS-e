@@ -375,6 +375,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notas/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prévia de IBS/CBS da nota, sem gravar nada.
+         * @description Mesmo corpo e mesma validação de `POST /notas`, mas não reserva número nem enfileira. Devolve CBS, IBS e total calculados na calculadora oficial do Simples, ou `disponivel: false` com o `motivo` (ex.: em 2026 o Simples não recolhe IBS/CBS na NFS-e). É informativa: o valor oficial vem na NFS-e emitida.
+         */
+        post: operations["NotasController_previa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notas/{id}": {
         parameters: {
             query?: never;
@@ -521,6 +541,26 @@ export interface paths {
          */
         put: operations["SimplesController_conferir"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/simulacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compara o Simples por dentro e o IBS/CBS por fora (2026 e 2027).
+         * @description Roda os cenários nas calculadoras oficiais e devolve, por cenário, o DAS, o IBS/CBS destacado, o crédito e o custo efetivo do Tomador e a carga do Prestador, cada valor com a sua origem. Nada é gravado. A alíquota efetiva vem dos movimentos lançados do Prestador, ou de `rbt12` e `folha12` informadas na requisição.
+         */
+        post: operations["SimulacoesController_simular"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1255,6 +1295,41 @@ export interface components {
             descricao: string;
             complemento?: string | null;
         };
+        TributoPreviaDto: {
+            /**
+             * @description Alíquota efetiva aplicada pela calculadora, em %.
+             * @example 2.22
+             */
+            aliquota: string;
+            /**
+             * @description Valor em reais.
+             * @example 33.30
+             */
+            valor: string;
+        };
+        PreviaIbsCbsDto: {
+            /** @description false quando não há prévia; o motivo vem em `motivo`. */
+            disponivel: boolean;
+            /**
+             * @description Por que não há prévia (null quando disponível).
+             * @example Em 2026 o Simples não recolhe IBS/CBS na NFS-e.
+             */
+            motivo: string | null;
+            /**
+             * @description Competência usada no cálculo.
+             * @example 2027-03-15
+             */
+            competencia: string;
+            /** @example 1500.00 */
+            baseCalculo: string | null;
+            cbs: components["schemas"]["TributoPreviaDto"] | null;
+            ibs: components["schemas"]["TributoPreviaDto"] | null;
+            /**
+             * @description CBS + IBS em reais.
+             * @example 33.75
+             */
+            total: string | null;
+        };
         FotografiaNotaDto: {
             prestador: components["schemas"]["PrestadorDto"];
             tomador: components["schemas"]["TomadorDto"];
@@ -1310,10 +1385,8 @@ export interface components {
             ibsCbsOficial: {
                 [key: string]: unknown;
             } | null;
-            /** @description Prévia de IBS/CBS calculada pela calculadora, antes da emissão. */
-            ibsCbsPrevia: {
-                [key: string]: unknown;
-            } | null;
+            /** @description Prévia de IBS/CBS calculada pela calculadora, antes da emissão (ou o motivo de não haver). */
+            ibsCbsPrevia: components["schemas"]["PreviaIbsCbsDto"] | null;
             /** Format: date-time */
             criadoEm: string;
             /** Format: date-time */
@@ -1323,7 +1396,7 @@ export interface components {
             /** @description Dados de Prestador, Tomador e Serviço no momento da criação; editar o cadastro depois não os muda. */
             fotografia: components["schemas"]["FotografiaNotaDto"];
         };
-        NotaDto: {
+        NotaListaDto: {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -1373,19 +1446,19 @@ export interface components {
             ibsCbsOficial: {
                 [key: string]: unknown;
             } | null;
-            /** @description Prévia de IBS/CBS calculada pela calculadora, antes da emissão. */
-            ibsCbsPrevia: {
-                [key: string]: unknown;
-            } | null;
+            /** @description Prévia de IBS/CBS calculada pela calculadora, antes da emissão (ou o motivo de não haver). */
+            ibsCbsPrevia: components["schemas"]["PreviaIbsCbsDto"] | null;
             /** Format: date-time */
             criadoEm: string;
             /** Format: date-time */
             atualizadoEm: string;
             /** Format: date-time */
             emitidaEm: string | null;
+            /** @description Nome do Tomador no momento da criação da nota. */
+            tomadorNome: string;
         };
         PaginaNotasDto: {
-            itens: components["schemas"]["NotaDto"][];
+            itens: components["schemas"]["NotaListaDto"][];
             total: number;
             pagina: number;
             limite: number;
@@ -1559,6 +1632,149 @@ export interface components {
             valorDas: string | null;
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        SimularDto: {
+            /** Format: uuid */
+            prestadorId: string;
+            /**
+             * Format: uuid
+             * @description Serviço do Prestador (NBS, cClassTrib e atividade do Simples vêm dele).
+             */
+            servicoId: string;
+            /**
+             * @description Faturamento do mês com este serviço, em reais (decimal com ponto, até 2 casas, maior que zero).
+             * @example 10000.00
+             */
+            valorMensal: string;
+            /**
+             * @description Competência (AAAA-MM) de referência da alíquota efetiva. O cenário de 2027 usa esta competência se ela for de 2027 em diante (senão 2027-01); o de 2026 usa se for de 2026 (senão 2026-12). Padrão: o mês atual.
+             * @example 2027-03
+             */
+            competencia?: string;
+            /**
+             * @description RBT12 informada à mão, para quem ainda não lançou a receita mensal. Exige `folha12`; sem os dois, usa os movimentos lançados do Prestador (F3.3).
+             * @example 720000.00
+             */
+            rbt12?: string;
+            /**
+             * @description Folha dos últimos 12 meses (base do Fator R), informada à mão. Exige `rbt12`.
+             * @example 201600.00
+             */
+            folha12?: string;
+            /**
+             * @description IBS/CBS destacado nas compras creditáveis do Prestador no mês (só vale "por fora"). É somado como informado, sem cálculo.
+             * @example 150.00
+             */
+            creditoComprasPrestador?: string;
+            /**
+             * @description Quem arca com o IBS/CBS "por fora": `preco_mais_tributo` = o Tomador paga o valor mais o tributo.
+             * @default preco_mais_tributo
+             * @enum {string}
+             */
+            modoPreco: "preco_mais_tributo";
+        };
+        MetaSimulacaoDto: {
+            /**
+             * @description `movimentos`: receita e folha lançadas (F3.3); `manual`: RBT12 e folha informadas na requisição.
+             * @enum {string}
+             */
+            fonteAliquotaEfetiva: "movimentos" | "manual";
+            /** @example 2026-12 */
+            competencia2026: string;
+            /** @example 2027-01 */
+            competencia2027: string;
+            /** @description RBT12 usada na competência de 2027. */
+            rbt12: string | null;
+            /** @description Fator R atingido na competência de 2027. */
+            fatorR: boolean;
+            /** @description Anexo aplicado na competência de 2027. */
+            anexo: string | null;
+            /** @enum {string} */
+            modoPreco: "preco_mais_tributo";
+            /** @description Avisos gerais (alíquota efetiva, janela de opção). */
+            avisos: string[];
+        };
+        ValorOrigemDto: {
+            /**
+             * @description Valor em reais, texto decimal com 2 casas.
+             * @example 1105.00
+             */
+            valor: string;
+            /**
+             * @description `calculadora-simples` e `calculadora-regular`: devolvido pela calculadora oficial; `aliquota-efetiva`: alíquota efetiva do Simples calculada pelo produto (ADR 0001); `agregacao`: soma ou diferença de outros valores; `informado`: digitado pelo usuário.
+             * @enum {string}
+             */
+            origem: "calculadora-simples" | "calculadora-regular" | "aliquota-efetiva" | "agregacao" | "informado";
+        };
+        ValoresCenarioDto: {
+            /** @description DAS do Prestador no mês. */
+            das: components["schemas"]["ValorOrigemDto"];
+            /** @description IBS e CBS destacados na NFS-e. */
+            ibsCbsDestacado: components["schemas"]["ValorOrigemDto"];
+            /** @description Valor que o Tomador paga ao Prestador (valor do serviço mais o IBS/CBS por fora, no modo `preco_mais_tributo`). */
+            precoTomador: components["schemas"]["ValorOrigemDto"];
+            /** @description Crédito de IBS/CBS que o Tomador do regime regular aproveita. */
+            creditoTomador: components["schemas"]["ValorOrigemDto"];
+            /** @description Preço pago pelo Tomador menos o crédito. */
+            custoEfetivoTomador: components["schemas"]["ValorOrigemDto"];
+            /** @description Tributo próprio do Prestador: DAS (menos as parcelas de IBS/CBS "por fora") menos o crédito das compras informado. O IBS/CBS por fora é repassado ao Tomador no preço e não entra aqui. */
+            cargaTotalPrestador: components["schemas"]["ValorOrigemDto"];
+            /** @description Crédito das compras do Prestador informado pelo usuário e considerado (só "por fora"). */
+            creditoComprasPrestador?: components["schemas"]["ValorOrigemDto"];
+        };
+        AliquotasUsadasDto: {
+            /** @enum {string} */
+            origem: "calculadora-simples" | "aliquotas-referencia";
+            /** @description CBS em pontos percentuais. */
+            cbs?: string;
+            /** @description IBS (estadual + municipal no "por fora") em pontos percentuais. */
+            ibs?: string;
+            /** @description Só "por fora": IBS estadual em pontos percentuais. */
+            ibsEstadual?: string;
+            /** @description Só "por fora": IBS municipal em pontos percentuais. */
+            ibsMunicipal?: string;
+            /**
+             * @description Só "por fora": `nao_fixada` = alíquota de referência ainda sem ato oficial (a tela mostra "ainda não fixada").
+             * @enum {string}
+             */
+            status?: "oficial" | "nao_fixada";
+            /** @description Só "por fora": de onde vem a alíquota. */
+            fonte?: string;
+        };
+        CenarioDto: {
+            /**
+             * @description A: 2026, Simples atual. B: 2027, Simples por dentro. C: 2027, IBS/CBS por fora. C_ISS_FORA_DA_BASE: variação de C com o ISS fora da base (a confirmar com o contador).
+             * @enum {string}
+             */
+            id: "A" | "B" | "C" | "C_ISS_FORA_DA_BASE";
+            nome: string;
+            /** @description Explicação curta, em linguagem simples. */
+            explicacao: string;
+            /** @example 2027 */
+            ano: number;
+            /**
+             * @description Competência usada para a alíquota efetiva.
+             * @example 2027-01
+             */
+            competencia: string;
+            /** @description `false` quando a calculadora recusou ou não há alíquota configurada; `motivoIndisponivel` explica e `valores` vem nulo. */
+            disponivel: boolean;
+            motivoIndisponivel: string | null;
+            /** @description Variação que depende de confirmação do contador (cenário C_ISS_FORA_DA_BASE). */
+            aConfirmarComContador: boolean;
+            valores: components["schemas"]["ValoresCenarioDto"] | null;
+            aliquotas: components["schemas"]["AliquotasUsadasDto"] | null;
+            avisos: string[];
+            /** @description Resposta das calculadoras resumida (campos usados), para auditoria. Decimais como texto. */
+            auditoria: {
+                [key: string]: unknown;
+            };
+        };
+        SimulacaoDto: {
+            /** @example 10000.00 */
+            valorMensal: string;
+            meta: components["schemas"]["MetaSimulacaoDto"];
+            cenarios: components["schemas"]["CenarioDto"][];
         };
     };
     responses: never;
@@ -2587,6 +2803,56 @@ export interface operations {
             };
         };
     };
+    NotasController_previa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarNotaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaIbsCbsDto"];
+                };
+            };
+            /** @description Dados inválidos (valor, competência, ids). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Prestador, Tomador ou Serviço inexistente ou de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Mesmas regras de negócio de `POST /notas`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
     NotasController_obter: {
         parameters: {
             query?: never;
@@ -2977,6 +3243,63 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErroApiDto"];
                 };
+            };
+        };
+    };
+    SimulacoesController_simular: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimularDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulacaoDto"];
+                };
+            };
+            /** @description Valores ou competência inválidos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Prestador ou serviço não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Regra de negócio, com `codigo`: FORA_DO_ESCOPO, ACIMA_DO_LIMITE_EPP, ENTRADA_INVALIDA, ATIVIDADE_SN_AUSENTE, ANEXO_INDEFINIDO, SERVICO_DE_OUTRO_PRESTADOR, RBT12_E_FOLHA_JUNTOS. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Calculadora indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

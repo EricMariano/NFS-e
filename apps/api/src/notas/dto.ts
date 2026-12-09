@@ -82,6 +82,22 @@ export class ListarNotasQuery {
   limite?: number;
 }
 
+export class TributoPreviaDto {
+  @ApiProperty({ type: String, example: '2.22', description: 'Alíquota efetiva aplicada pela calculadora, em %.' }) aliquota!: string;
+  @ApiProperty({ type: String, example: '33.30', description: 'Valor em reais.' }) valor!: string;
+}
+
+/** Prévia de IBS/CBS de uma NFS-e do Simples: informativa; o valor oficial vem na NFS-e devolvida pela Sefin. */
+export class PreviaIbsCbsDto {
+  @ApiProperty({ description: 'false quando não há prévia; o motivo vem em `motivo`.' }) disponivel!: boolean;
+  @ApiProperty({ type: String, nullable: true, example: 'Em 2026 o Simples não recolhe IBS/CBS na NFS-e.', description: 'Por que não há prévia (null quando disponível).' }) motivo!: string | null;
+  @ApiProperty({ example: '2027-03-15', description: 'Competência usada no cálculo.' }) competencia!: string;
+  @ApiProperty({ type: String, nullable: true, example: '1500.00' }) baseCalculo!: string | null;
+  @ApiProperty({ type: TributoPreviaDto, nullable: true }) cbs!: TributoPreviaDto | null;
+  @ApiProperty({ type: TributoPreviaDto, nullable: true }) ibs!: TributoPreviaDto | null;
+  @ApiProperty({ type: String, nullable: true, example: '33.75', description: 'CBS + IBS em reais.' }) total!: string | null;
+}
+
 export class NotaIdParams {
   @IsUUID() id!: string;
 }
@@ -114,10 +130,15 @@ export class NotaDto {
   @ApiProperty({ type: String, nullable: true }) sha256!: string | null;
   @ApiProperty({ type: ErroSefinDto, isArray: true, nullable: true, description: 'Erros da Sefin na rejeição.' }) errosSefin!: ErroSefinDto[] | null;
   @ApiProperty({ type: 'object', additionalProperties: true, nullable: true, description: 'Valores de IBS/CBS lidos do XML oficial da NFS-e.' }) ibsCbsOficial!: Record<string, unknown> | null;
-  @ApiProperty({ type: 'object', additionalProperties: true, nullable: true, description: 'Prévia de IBS/CBS calculada pela calculadora, antes da emissão.' }) ibsCbsPrevia!: Record<string, unknown> | null;
+  @ApiProperty({ type: PreviaIbsCbsDto, nullable: true, description: 'Prévia de IBS/CBS calculada pela calculadora, antes da emissão (ou o motivo de não haver).' }) ibsCbsPrevia!: PreviaIbsCbsDto | null;
   @ApiProperty({ format: 'date-time' }) criadoEm!: string;
   @ApiProperty({ format: 'date-time' }) atualizadoEm!: string;
   @ApiProperty({ type: String, format: 'date-time', nullable: true }) emitidaEm!: string | null;
+}
+
+/** Item da lista: a nota com o nome do Tomador (da fotografia). */
+export class NotaListaDto extends NotaDto {
+  @ApiProperty({ description: 'Nome do Tomador no momento da criação da nota.' }) tomadorNome!: string;
 }
 
 export class FotografiaNotaDto {
@@ -132,7 +153,7 @@ export class NotaDetalheDto extends NotaDto {
 }
 
 export class PaginaNotasDto {
-  @ApiProperty({ type: NotaDto, isArray: true }) itens!: NotaDto[];
+  @ApiProperty({ type: NotaListaDto, isArray: true }) itens!: NotaListaDto[];
   @ApiProperty({ type: Number }) total!: number;
   @ApiProperty({ type: Number }) pagina!: number;
   @ApiProperty({ type: Number }) limite!: number;

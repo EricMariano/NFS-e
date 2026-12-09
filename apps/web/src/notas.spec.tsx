@@ -33,7 +33,7 @@ const servico = (extra: Record<string, unknown> = {}) => ({
 const nota = (extra: Record<string, unknown> = {}) => ({
   id: 'n1', prestadorId: 'p1', tomadorId: 't1', servicoId: 's1', competencia: '2026-12-01', valorServico: '1500.00',
   descricao: 'Desenvolvimento de software', dhEmi: '2026-12-01T12:00:00.000Z', serie: 1, numero: 7,
-  idDps: 'DPS355030821234567800019500001000000000000007', status: 'enfileirada', origem: 'manual', recorrenciaId: null, recorrenciaCompetencia: null,
+  idDps: 'DPS355030821234567800019500001000000000000007', tomadorNome: 'Cliente SA', status: 'enfileirada', origem: 'manual', recorrenciaId: null, recorrenciaCompetencia: null,
   chaveAcesso: null, numeroNfse: null, chaveObjeto: null, sha256: null, errosSefin: null, ibsCbsOficial: null, ibsCbsPrevia: null,
   criadoEm: '2026-12-01T12:00:00.000Z', atualizadoEm: '2026-12-01T12:00:00.000Z', emitidaEm: null, ...extra,
 });
@@ -155,12 +155,59 @@ it('atualiza o detalhe a cada 3 s e para quando a nota vira emitida', async () =
   expect(consultas()).toBe(3);
 });
 
-it('lista notas com status em português e filtra por status', async () => {
+const previaOk = { disponivel: true, motivo: null, competencia: '2027-03-15', baseCalculo: '1500.00', cbs: { aliquota: '2.22', valor: '33.30' }, ibs: { aliquota: '0.03', valor: '0.45' }, total: '33.75' };
+const previaDe = (chamadas: Request[]) => chamadas.filter((c) => c.method === 'POST' && c.url.endsWith('/api/notas/previa'));
+
+it('mostra a prévia de IBS e CBS depois da pausa na digitação, uma só chamada', async () => {
+  const chamadas = fetchFalso({ ...cadastros(), 'POST /notas/previa': () => json(200, previaOk) });
+  renderizar('/notas/nova');
+  expect(await screen.findByText(/Escolha o Tomador, o Serviço e informe o valor/)).toBeInTheDocument();
+  await userEvent.selectOptions(await screen.findByLabelText('Tomador'), 't1');
+  await userEvent.selectOptions(await screen.findByLabelText('Serviço'), 's1');
+  await userEvent.type(screen.getByLabelText(/Valor do serviço/), '150000');
+  expect(previaDe(chamadas)).toHaveLength(0); // ainda dentro do atraso
+
+  const previa = await screen.findByLabelText('Prévia de IBS e CBS');
+  await vi.waitFor(() => expect(previa).toHaveTextContent('Total: R$ 33,75'), { timeout: 3000 });
+  expect(previa).toHaveTextContent('CBS: R$ 33,30 (2,22%)');
+  expect(previa).toHaveTextContent('IBS: R$ 0,45 (0,03%)');
+  expect(previaDe(chamadas)).toHaveLength(1);
+  const corpo = await previaDe(chamadas)[0]!.json();
+  expect(corpo).toMatchObject({ prestadorId: 'p1', tomadorId: 't1', servicoId: 's1', valorServico: '1500.00' });
+  expect(typeof corpo.valorServico).toBe('string');
+  expect(chamadas.some((c) => c.method === 'POST' && c.url.endsWith('/api/notas'))).toBe(false); // prévia não cria nota
+});
+
+it('prévia indisponível mostra o motivo (2026) e não bloqueia o Revisar', async () => {
+  fetchFalso({
+    ...cadastros(),
+    'POST /notas/previa': () => json(200, { ...previaOk, disponivel: false, motivo: 'Em 2026 o Simples não recolhe IBS/CBS na NFS-e.', cbs: null, ibs: null, total: null, baseCalculo: null }),
+  });
+  renderizar('/notas/nova');
+  await userEvent.selectOptions(await screen.findByLabelText('Tomador'), 't1');
+  await userEvent.selectOptions(await screen.findByLabelText('Serviço'), 's1');
+  await userEvent.type(screen.getByLabelText(/Valor do serviço/), '150000');
+  await vi.waitFor(() => expect(screen.getByLabelText('Prévia de IBS e CBS')).toHaveTextContent('Em 2026 o Simples não recolhe IBS/CBS na NFS-e.'), { timeout: 3000 });
+  expect(screen.getByRole('button', { name: 'Revisar' })).toBeEnabled();
+});
+
+it('erro ao calcular a prévia não impede de emitir', async () => {
+  fetchFalso({ ...cadastros(), 'POST /notas/previa': () => json(502, { statusCode: 502, message: 'x' }) });
+  renderizar('/notas/nova');
+  await userEvent.selectOptions(await screen.findByLabelText('Tomador'), 't1');
+  await userEvent.selectOptions(await screen.findByLabelText('Serviço'), 's1');
+  await userEvent.type(screen.getByLabelText(/Valor do serviço/), '150000');
+  await vi.waitFor(() => expect(screen.getByLabelText('Prévia de IBS e CBS')).toHaveTextContent('Não foi possível calcular a prévia agora'), { timeout: 3000 });
+  expect(screen.getByRole('button', { name: 'Revisar' })).toBeEnabled();
+});
+
+it('lista notas com o nome do Tomador, status em português e filtra por status', async () => {
   const chamadas = fetchFalso({
     'GET /notas': () => json(200, { itens: [nota({ status: 'rejeitada' })], total: 1, pagina: 1, limite: 20 }),
   });
   renderizar('/notas');
   expect(await screen.findByText('Rejeitada', { selector: '.selo' })).toBeInTheDocument();
+  expect(screen.getByText('Tomador: Cliente SA')).toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText('Status'), 'emitida');
   await vi.waitFor(() => expect(chamadas.some((c) => c.url.includes('status=emitida'))).toBe(true));
   expect(chamadas.some((c) => c.url.includes('status=emitida'))).toBe(true);

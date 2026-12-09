@@ -69,6 +69,10 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
 - [ ] **Decidir com contador a classificação de exportação do serviço de TI**
   Para Tomador no exterior, `tribISSQN` 3 com `cPaisResult` (resultado no exterior) ou `tribISSQN` 1 (tributável no município) depende de onde ocorre o resultado do serviço (LC 116/2003). Os CST/cClassTrib de exportação da amostra (410 / 410004) são ilustrativos.
   Como: leve ao contador o cenário (software sob demanda para tomador no exterior, ME/EPP no Anexo III ou V) e anote `tribISSQN`, `cPaisResult`, CST e cClassTrib.
+  Confirme também os valores fixos do grupo de comércio exterior que o sistema envia hoje (`COMERCIO_EXTERIOR_PADRAO` em `apps/api/src/emissor/dps.ts`): moeda 220 (dólar), prestação transfronteiriça, sem vínculo entre as partes, sem mecanismo de apoio, sem movimentação de bens e sem envio ao MDIC. Se algum mudar, o cadastro do Serviço ganha esses campos.
+
+- [ ] **Confirmar com o contador o `pTotTribSN` da DPS**
+  A DPS do Simples exige o percentual aproximado de tributos (`pTotTribSN`). O sistema usa a alíquota efetiva do anexo aplicado na competência, com 2 casas, gravada na nota na primeira tentativa. Não há fonte primária confirmando que é esse o percentual esperado.
 
 - [ ] **Revisar com o contador as regras da alíquota efetiva de 2027 (F3.1)**
   O cálculo da alíquota efetiva (ADR 0001) segue `docs/pesquisa/aliquota-efetiva-simples.md`. As tabelas da LC 214/LC 227 foram conferidas célula a célula, mas alguns pontos não têm fonte primária lida ou dependem do PGDAS-RTC, que ainda não saiu. Leve o documento (seção 10) ao contador e confirme:
