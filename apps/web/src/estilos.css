@@ -1,0 +1,28 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1c1f23;
+  background: #f5f6f8;
+}
+body { margin: 0; }
+main { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+.topo {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.75rem 1rem; background: #fff; border-bottom: 1px solid #dde1e6;
+}
+.topo nav { display: flex; gap: 1rem; align-items: center; }
+.marca { font-weight: 700; text-decoration: none; color: inherit; }
+.conta { color: #5b6470; }
+.cartao {
+  display: flex; flex-direction: column; gap: 0.9rem;
+  background: #fff; padding: 1.5rem; border: 1px solid #dde1e6; border-radius: 8px;
+}
+.cartao h1 { margin: 0; font-size: 1.4rem; }
+label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; }
+input { padding: 0.5rem; font: inherit; border: 1px solid #b8bfc7; border-radius: 4px; }
+button {
+  padding: 0.55rem 1rem; font: inherit; color: #fff; background: #1f5fbf;
+  border: 0; border-radius: 4px; cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+button.link { padding: 0; color: #1f5fbf; background: none; text-decoration: underline; }
+.erro { color: #b42318; margin: 0; }
