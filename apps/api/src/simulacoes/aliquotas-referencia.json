@@ -1,0 +1,12 @@
+{
+  "_leia": "Alíquotas nominais de IBS/CBS usadas no cenário 'por fora' do simulador (pontos percentuais, texto). Única fonte de alíquota fora da calculadora: a calculadora do regime regular não traz 2027 em diante. Atualize quando o Senado fixar a CBS (docs/pesquisa/simulador.md, pendência 2).",
+  "anos": {
+    "2027": {
+      "cbs": "11.2468",
+      "ibsEstadual": "0.05",
+      "ibsMunicipal": "0.05",
+      "status": "nao_fixada",
+      "fonte": "CBS: cálculo do TCU para 2027 (11,3468%, out/2026) menos 0,1 ponto percentual (LC 214/2025, art. 347); resolução do Senado ainda não publicada (art. 349). IBS: 0,05% estadual e 0,05% municipal (LC 214/2025, art. 344)."
+    }
+  }
+}

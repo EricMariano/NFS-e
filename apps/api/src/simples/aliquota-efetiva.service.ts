@@ -28,7 +28,7 @@ const mesAnterior = (competencia: string, meses: number): string => {
 };
 
 /** Erro do módulo puro vira 422 com o `codigo` (FORA_DO_ESCOPO, ACIMA_DO_LIMITE_EPP, ENTRADA_INVALIDA). */
-const para422 = (e: ErroAliquotaEfetiva) =>
+export const para422 = (e: ErroAliquotaEfetiva) =>
   new HttpException({ statusCode: 422, codigo: e.codigo, message: e.message, error: 'Unprocessable Entity' }, 422);
 
 export type CalculoDoPrestador = ResultadoAliquotaEfetiva & { avisos: string[] };
@@ -45,10 +45,10 @@ export class AliquotaEfetivaService {
   ) {}
 
   /**
-   * Cálculo completo (resultado do módulo puro e avisos). Prestador de outra conta é 404; regra de
+   * Cálculo completo (resultado do módulo puro e avisos). `cAtivSN` opcional sobrescreve a atividade padrão do Prestador (serviço com atividade própria). Prestador de outra conta é 404; regra de
    * negócio do cálculo é 422 com `codigo`.
    */
-  async calcular(contaId: string, prestadorId: string, competencia: string): Promise<CalculoDoPrestador> {
+  async calcular(contaId: string, prestadorId: string, competencia: string, cAtivSN?: string): Promise<CalculoDoPrestador> {
     const prestador = await this.prestadores.obter(contaId, prestadorId);
     // A janela mais longa vai de 13 meses antes até a competência.
     const linhas = await this.db
@@ -76,7 +76,7 @@ export class AliquotaEfetivaService {
         receitaMensal,
         folhaMensal,
         dataInicioAtividade: prestador.dataInicioAtividade ?? undefined,
-        cAtivSN: prestador.atividadeSnPadrao === null ? undefined : String(prestador.atividadeSnPadrao).padStart(2, '0'),
+        cAtivSN: cAtivSN ?? (prestador.atividadeSnPadrao === null ? undefined : String(prestador.atividadeSnPadrao).padStart(2, '0')),
       });
     } catch (e) {
       if (e instanceof ErroAliquotaEfetiva) throw para422(e);
