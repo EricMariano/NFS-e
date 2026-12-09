@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ts:
+    name: TypeScript (typecheck, testes, OpenAPI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: nfse
+          POSTGRES_PASSWORD: nfse
+          POSTGRES_DB: nfse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nfse -d nfse"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Os testes de integração da API usam estes serviços reais.
+      # Os que dependem das calculadoras (8081/8082) se pulam sozinhos aqui;
+      # o workflow calculadoras.yml cobre as imagens delas.
+      DATABASE_URL: postgres://nfse:nfse@localhost:5432/nfse
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r typecheck
+      - run: pnpm -r test
+      - name: openapi.json e tipos gerados estão em dia
+        run: |
+          pnpm --filter @nfse/api openapi:gerar
+          pnpm --filter @nfse/contratos gerar
+          git diff --exit-code -- packages/contratos
+      - run: pnpm --filter @nfse/web build
+
+  emissor:
+    name: Emissor (mvn test, Java 25)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: nfse
+          POSTGRES_PASSWORD: nfse
+          POSTGRES_DB: nfse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nfse -d nfse"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      EMISSOR_TEST_DB_URL: jdbc:postgresql://localhost:5432/nfse
+      EMISSOR_TEST_DB_USER: nfse
+      EMISSOR_TEST_DB_PASSWORD: nfse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: services/emissor/pom.xml
+      - name: mvn test
+        working-directory: services/emissor
+        run: mvn -B -q test

@@ -1,0 +1,30 @@
+name: Calculadoras da Receita
+
+# Detecta tabelas desatualizadas nas calculadoras fixadas por commit (CLAUDE.md).
+on:
+  schedule:
+    - cron: "0 9 * * 1" # segundas, 09:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versao:
+    name: GET /versao/status
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir as imagens
+        run: docker compose build calculadora-simples calculadora-regular
+      - name: Subir as duas calculadoras
+        run: docker compose up -d --no-deps --wait --wait-timeout 300 calculadora-simples calculadora-regular
+      - name: Checar versão
+        run: ./scripts/checar-versao-calculadoras.sh
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --tail 100 calculadora-simples calculadora-regular
+      - name: Derrubar
+        if: always()
+        run: docker compose down -v

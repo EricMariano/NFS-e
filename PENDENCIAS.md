@@ -12,6 +12,10 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
   `docker-credential-desktop get` trava nos comandos disparados pelos agentes, e `docker pull`/`build` ficam parados em "load metadata". Os agentes contornam com uma config do Docker sem `credsStore` no scratchpad, mas o problema volta em qualquer terminal novo.
   Como: rode `docker pull hello-world` no seu terminal. Se travar, reinicie o Docker Desktop e libere o acesso ao Keychain quando o macOS pedir.
 
+- [ ] **Rodar uma vez o workflow "Calculadoras da Receita" no GitHub**
+  O build das imagens das calculadoras e a checagem `dbAtualizada` no runner nunca foram executados (F0.6). Depende do repositório remoto existir.
+  Como: aba Actions → "Calculadoras da Receita" → Run workflow. Se quiser, marque o job do CI como check obrigatório na proteção da branch `main`.
+
 ## Segredos de produção
 
 - [ ] **Gerar e guardar a chave mestra do emissor (`EMISSOR_CHAVE_MESTRA`)**
