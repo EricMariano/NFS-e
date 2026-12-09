@@ -240,6 +240,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/servicos/apoio/tributacao-nacional": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Busca na Lista Nacional de Serviços (cTribNac, 6 dígitos).
+         * @description Lista local, versionada no repositório (a origem consta em `tributacao-nacional.json`). Busca por prefixo do código ou parte da descrição, sem acento. O cTribNac do serviço é validado contra ela.
+         */
+        get: operations["ServicosApoioController_tributacaoNacional"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/servicos": {
         parameters: {
             query?: never;
@@ -375,6 +395,19 @@ export interface components {
             usuario: components["schemas"]["UsuarioRespostaDto"];
             conta: components["schemas"]["ContaRespostaDto"];
         };
+        ErroApiDto: {
+            /** @example 422 */
+            statusCode: number;
+            /** @description Texto em português; lista nos erros de validação (400). */
+            message: string | string[];
+            /** @example Unprocessable Entity */
+            error?: string;
+            /**
+             * @description Código estável de regra de negócio (422): ex. VENCIDO, CNPJ_DIVERGENTE, SERVICO_NAO_CONFIRMADO.
+             * @example SERVICO_NAO_CONFIRMADO
+             */
+            codigo?: string;
+        };
         LoginDto: {
             /** Format: email */
             email: string;
@@ -456,7 +489,9 @@ export interface components {
              */
             totalItem: string;
             /** @description Memória de cálculo da calculadora (estrutura livre). */
-            memoriaCalculo?: Record<string, never>;
+            memoriaCalculo?: {
+                [key: string]: unknown;
+            };
         };
         ErroCalculoDoc: {
             code: string;
@@ -510,8 +545,10 @@ export interface components {
         ErroServicoExternoDoc: {
             servico: string;
             status: number;
-            /** @description Corpo da resposta do serviço externo. */
-            resposta: Record<string, never>;
+            /** @description Corpo da resposta do serviço externo (JSON livre). */
+            resposta: {
+                [key: string]: unknown;
+            };
         };
         ParAliquotasDoc: {
             /**
@@ -594,14 +631,14 @@ export interface components {
              */
             cnpj: string;
             razaoSocial: string;
-            nomeFantasia?: Record<string, never> | null;
+            nomeFantasia?: string | null;
             /**
              * @description Município do endereço no cadastro CNPJ, código IBGE de 7 dígitos (cLocEmi da DPS).
              * @example 3550308
              */
             codigoMunicipio: string;
             /** @description Só se o Prestador tiver cadastro no município emissor. */
-            inscricaoMunicipal?: Record<string, never> | null;
+            inscricaoMunicipal?: string | null;
             /** Format: email */
             email: string;
             /**
@@ -653,14 +690,14 @@ export interface components {
         };
         AtualizarPrestadorDto: {
             razaoSocial?: string;
-            nomeFantasia?: Record<string, never> | null;
+            nomeFantasia?: string | null;
             /**
              * @description Município do endereço no cadastro CNPJ, código IBGE de 7 dígitos (cLocEmi da DPS).
              * @example 3550308
              */
             codigoMunicipio?: string;
             /** @description Só se o Prestador tiver cadastro no município emissor. */
-            inscricaoMunicipal?: Record<string, never> | null;
+            inscricaoMunicipal?: string | null;
             /** Format: email */
             email?: string;
             /**
@@ -731,6 +768,15 @@ export interface components {
             /** @description Local de incidência do IBS na NFS-e (NFSeLocIncidIBS). */
             localIncidenciaIbs: string | null;
         };
+        TributacaoNacionalOpcaoDto: {
+            /**
+             * @description cTribNac, 6 dígitos.
+             * @example 010101
+             */
+            codigo: string;
+            /** @example Análise e desenvolvimento de sistemas. */
+            descricao: string;
+        };
         CriarServicoDto: {
             /**
              * Format: uuid
@@ -763,7 +809,7 @@ export interface components {
              * @description Indicador de operação (cIndOp), 6 dígitos; só quando há tributação.
              * @example 100301
              */
-            cIndOp?: Record<string, never> | null;
+            cIndOp?: string | null;
             /**
              * @description indFinal: 1 = uso ou consumo pessoal.
              * @default 0
@@ -836,7 +882,7 @@ export interface components {
              * @description Indicador de operação (cIndOp), 6 dígitos; só quando há tributação.
              * @example 100301
              */
-            cIndOp?: Record<string, never> | null;
+            cIndOp?: string | null;
             /**
              * @description indFinal: 1 = uso ou consumo pessoal.
              * @default 0
@@ -882,7 +928,7 @@ export interface components {
         EnderecoDto: {
             logradouro: string;
             numero: string;
-            complemento?: Record<string, never> | null;
+            complemento?: string | null;
             bairro: string;
             nacional?: components["schemas"]["EnderecoNacionalDto"] | null;
             exterior?: components["schemas"]["EnderecoExteriorDto"] | null;
@@ -897,14 +943,14 @@ export interface components {
              * @description Só no tipo pj. CNPJ numérico ou alfanumérico; aceita máscara e minúsculas.
              * @example 12ABC34501DE35
              */
-            cnpj?: Record<string, never> | null;
+            cnpj?: string | null;
             /**
              * @description Só no tipo pf; aceita máscara.
              * @example 52998224725
              */
-            cpf?: Record<string, never> | null;
+            cpf?: string | null;
             /** @description Só no tipo exterior: número de identificação fiscal. Exclusivo com `motivoSemNif`. */
-            nif?: Record<string, never> | null;
+            nif?: string | null;
             /**
              * @description Só no tipo exterior, no lugar do NIF (cNaoNIF): 1 = dispensado do NIF, 2 = não exigência do NIF. 0 é rejeitado pela Sefin.
              * @enum {number|null}
@@ -913,12 +959,12 @@ export interface components {
             /** @description Nome ou razão social (xNome). */
             nome: string;
             /** Format: email */
-            email?: Record<string, never> | null;
+            email?: string | null;
             /**
              * @description De 6 a 20 dígitos; aceita máscara.
              * @example 1133334444
              */
-            telefone?: Record<string, never> | null;
+            telefone?: string | null;
             endereco?: components["schemas"]["EnderecoDto"] | null;
         };
         TomadorDto: {
@@ -945,14 +991,14 @@ export interface components {
              * @description Só no tipo pj. CNPJ numérico ou alfanumérico; aceita máscara e minúsculas.
              * @example 12ABC34501DE35
              */
-            cnpj?: Record<string, never> | null;
+            cnpj?: string | null;
             /**
              * @description Só no tipo pf; aceita máscara.
              * @example 52998224725
              */
-            cpf?: Record<string, never> | null;
+            cpf?: string | null;
             /** @description Só no tipo exterior: número de identificação fiscal. Exclusivo com `motivoSemNif`. */
-            nif?: Record<string, never> | null;
+            nif?: string | null;
             /**
              * @description Só no tipo exterior, no lugar do NIF (cNaoNIF): 1 = dispensado do NIF, 2 = não exigência do NIF. 0 é rejeitado pela Sefin.
              * @enum {number|null}
@@ -961,12 +1007,12 @@ export interface components {
             /** @description Nome ou razão social (xNome). */
             nome?: string;
             /** Format: email */
-            email?: Record<string, never> | null;
+            email?: string | null;
             /**
              * @description De 6 a 20 dígitos; aceita máscara.
              * @example 1133334444
              */
-            telefone?: Record<string, never> | null;
+            telefone?: string | null;
             endereco?: components["schemas"]["EnderecoDto"] | null;
         };
     };
@@ -1024,7 +1070,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1212,14 +1260,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description CNPJ já cadastrado nesta conta. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1227,7 +1279,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1245,7 +1299,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1253,7 +1309,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1269,7 +1327,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1277,7 +1337,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -1299,7 +1361,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1307,7 +1371,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -1329,28 +1395,36 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Não existe ou é de outra conta. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Arquivo maior que 256 KB. */
             413: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Certificado recusado pelo emissor. Campo `codigo`: ARQUIVO_OU_SENHA_INVALIDO, SEM_CHAVE_PRIVADA, CNPJ_NAO_ENCONTRADO, CNPJ_DIVERGENTE, VENCIDO, AINDA_NAO_VALIDO. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Emissor indisponível. */
             502: {
@@ -1418,7 +1492,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Calculadora indisponível. */
             502: {
@@ -1444,6 +1520,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IndicadorOperacaoDto"][];
+                };
+            };
+        };
+    };
+    ServicosApoioController_tributacaoNacional: {
+        parameters: {
+            query?: {
+                /** @description Texto: prefixo do código ou parte da descrição, sem distinção de acento. */
+                q?: string;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TributacaoNacionalOpcaoDto"][];
                 };
             };
         };
@@ -1490,19 +1589,23 @@ export interface operations {
                     "application/json": components["schemas"]["ServicoDto"];
                 };
             };
-            /** @description Formato inválido ou cClassTrib ou cIndOp inexistente nas listas oficiais. */
+            /** @description Formato inválido ou cClassTrib, cIndOp ou cTribNac inexistente nas listas oficiais. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Prestador não existe ou é de outra conta. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1510,7 +1613,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1528,7 +1633,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1536,7 +1643,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1552,7 +1661,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1560,7 +1671,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -1577,19 +1690,23 @@ export interface operations {
                     "application/json": components["schemas"]["ServicoDto"];
                 };
             };
-            /** @description Formato inválido ou cClassTrib ou cIndOp inexistente nas listas oficiais. */
+            /** @description Formato inválido ou cClassTrib, cIndOp ou cTribNac inexistente nas listas oficiais. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Não existe ou é de outra conta. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1597,7 +1714,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1615,14 +1734,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Não existe ou é de outra conta. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1673,14 +1796,18 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description CNPJ ou CPF já cadastrado nesta conta. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1688,7 +1815,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1706,7 +1835,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1714,7 +1845,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1730,7 +1863,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };
@@ -1738,7 +1873,9 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody: {
@@ -1760,21 +1897,27 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description Não existe ou é de outra conta. */
             404: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
             /** @description CNPJ ou CPF já cadastrado nesta conta. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
             };
         };
     };

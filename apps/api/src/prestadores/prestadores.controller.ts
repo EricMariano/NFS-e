@@ -3,6 +3,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadGatewayResponse, ApiBadRequestResponse, ApiConflictResponse, ApiConsumes, ApiBody, ApiPayloadTooLargeResponse, ApiUnprocessableEntityResponse, ApiCookieAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags,
 } from '@nestjs/swagger';
+import { ErroApiDto } from '../comum/erro.dto.js';
+import { ApiParamId } from '../comum/param.js';
 import { ContaId } from '../auth/sessao.js';
 import { AtualizarPrestadorDto, CriarPrestadorDto, EnviarCertificadoDto, EnviarCertificadoMultipartDto, IdParams, PrestadorDto } from './dto.js';
 import { LIMITE_CERTIFICADO_BYTES, PrestadoresService } from './prestadores.service.js';
@@ -15,8 +17,8 @@ export class PrestadoresController {
 
   @ApiOperation({ summary: 'Cadastra um Prestador na conta da sessão.' })
   @ApiCreatedResponse({ type: PrestadorDto })
-  @ApiBadRequestResponse({ description: 'Dados inválidos (CNPJ, município IBGE etc.).' })
-  @ApiConflictResponse({ description: 'CNPJ já cadastrado nesta conta.' })
+  @ApiBadRequestResponse({ type: ErroApiDto, description: 'Dados inválidos (CNPJ, município IBGE etc.).' })
+  @ApiConflictResponse({ type: ErroApiDto, description: 'CNPJ já cadastrado nesta conta.' })
   @Post()
   criar(@ContaId() contaId: string, @Body() dto: CriarPrestadorDto) {
     return this.servico.criar(contaId, dto);
@@ -31,7 +33,8 @@ export class PrestadoresController {
 
   @ApiOperation({ summary: 'Detalha um Prestador.' })
   @ApiOkResponse({ type: PrestadorDto })
-  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
+  @ApiParamId()
   @Get(':id')
   obter(@ContaId() contaId: string, @Param() { id }: IdParams) {
     return this.servico.obter(contaId, id);
@@ -39,7 +42,8 @@ export class PrestadoresController {
 
   @ApiOperation({ summary: 'Atualiza campos do Prestador (o CNPJ não muda).' })
   @ApiOkResponse({ type: PrestadorDto })
-  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
+  @ApiParamId()
   @Patch(':id')
   atualizar(@ContaId() contaId: string, @Param() { id }: IdParams, @Body() dto: AtualizarPrestadorDto) {
     return this.servico.atualizar(contaId, id, dto);
@@ -47,7 +51,8 @@ export class PrestadoresController {
 
   @ApiOperation({ summary: 'Remove o Prestador.' })
   @ApiNoContentResponse()
-  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
+  @ApiParamId()
   @Delete(':id')
   @HttpCode(204)
   remover(@ContaId() contaId: string, @Param() { id }: IdParams) {
@@ -62,14 +67,15 @@ export class PrestadoresController {
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: EnviarCertificadoMultipartDto })
   @ApiCreatedResponse({ type: PrestadorDto })
-  @ApiBadRequestResponse({ description: 'Arquivo ou senha ausentes.' })
-  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
-  @ApiPayloadTooLargeResponse({ description: 'Arquivo maior que 256 KB.' })
-  @ApiUnprocessableEntityResponse({
+  @ApiBadRequestResponse({ type: ErroApiDto, description: 'Arquivo ou senha ausentes.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
+  @ApiPayloadTooLargeResponse({ type: ErroApiDto, description: 'Arquivo maior que 256 KB.' })
+  @ApiUnprocessableEntityResponse({ type: ErroApiDto,
     description:
       'Certificado recusado pelo emissor. Campo `codigo`: ARQUIVO_OU_SENHA_INVALIDO, SEM_CHAVE_PRIVADA, CNPJ_NAO_ENCONTRADO, CNPJ_DIVERGENTE, VENCIDO, AINDA_NAO_VALIDO.',
   })
   @ApiBadGatewayResponse({ description: 'Emissor indisponível.' })
+  @ApiParamId()
   @Post(':id/certificado')
   @UseInterceptors(FileInterceptor('arquivo', { limits: { fileSize: LIMITE_CERTIFICADO_BYTES, files: 1, fields: 4 } })) // armazenamento em memória (padrão do multer)
   enviarCertificado(

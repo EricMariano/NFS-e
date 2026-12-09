@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '@nfse/contratos';
-import { api, paramId } from './cliente';
+import { api } from './cliente';
 import { resolver } from './erros';
 
 export type Tomador = components['schemas']['TomadorDto'];
@@ -23,7 +23,7 @@ export function useSalvarTomador() {
   return useMutation({
     mutationFn: async (p: { id?: string; dados: CriarTomador | AtualizarTomador }) =>
       p.id
-        ? (await resolver(api.PATCH('/tomadores/{id}', { params: paramId(p.id), body: p.dados as AtualizarTomador })))!
+        ? (await resolver(api.PATCH('/tomadores/{id}', { params: { path: { id: p.id } }, body: p.dados as AtualizarTomador })))!
         : (await resolver(api.POST('/tomadores', { body: p.dados as CriarTomador })))!,
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE_TOMADORES }),
   });
@@ -32,7 +32,7 @@ export function useSalvarTomador() {
 export function useRemoverTomador() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => resolver(api.DELETE('/tomadores/{id}', { params: paramId(id) })),
+    mutationFn: (id: string) => resolver(api.DELETE('/tomadores/{id}', { params: { path: { id: id } } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE_TOMADORES }),
   });
 }

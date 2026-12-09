@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { semAcento } from '../comum/texto.js';
 import { CalculadoraRegularClient, type ClassificacaoCalculadora, type ItemCodigoDescricao } from '../calculadoras/calculadora-regular.client.js';
 import { ErroServicoExterno } from '../calculadoras/http.js';
 
@@ -20,7 +21,6 @@ export type ClassificacaoOpcao = {
 /** Data de hoje em Brasília (yyyy-MM-dd): é a vigência que a calculadora consulta. */
 export const hojeBrasilia = (agora = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(agora);
 
-const semAcento = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /**
  * Opções de classificação e NBS lidas dos dados abertos da calculadora do regime regular,

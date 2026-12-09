@@ -1,15 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '@nfse/contratos';
-import { api, paramId } from './cliente';
+import { api } from './cliente';
 import { resolver } from './erros';
 
 export type Prestador = components['schemas']['PrestadorDto'];
 export type CriarPrestador = components['schemas']['CriarPrestadorDto'];
 export type AtualizarPrestador = components['schemas']['AtualizarPrestadorDto'];
-
-/** O gerador do contrato tipa texto anulável como `Record<string, never> | null` (ver relatório); este é o ajuste. */
-export type TextoAnulavel = Record<string, never> | null;
-export const textoOuNulo = (v: string): TextoAnulavel => (v.trim() === '' ? null : (v.trim() as unknown as TextoAnulavel));
 
 export const CHAVE_PRESTADORES = ['prestadores'] as const;
 
@@ -25,7 +21,7 @@ export function useSalvarPrestador() {
   return useMutation({
     mutationFn: async (p: { id?: string; dados: CriarPrestador | AtualizarPrestador }) => {
       const r = p.id
-        ? await resolver(api.PATCH('/prestadores/{id}', { params: paramId(p.id), body: p.dados as AtualizarPrestador }))
+        ? await resolver(api.PATCH('/prestadores/{id}', { params: { path: { id: p.id } }, body: p.dados as AtualizarPrestador }))
         : await resolver(api.POST('/prestadores', { body: p.dados as CriarPrestador }));
       return r!;
     },
@@ -36,7 +32,7 @@ export function useSalvarPrestador() {
 export function useRemoverPrestador() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => resolver(api.DELETE('/prestadores/{id}', { params: paramId(id) })),
+    mutationFn: (id: string) => resolver(api.DELETE('/prestadores/{id}', { params: { path: { id: id } } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE_PRESTADORES }),
   });
 }
@@ -48,7 +44,7 @@ export function useEnviarCertificado() {
     mutationFn: async (p: { id: string; formulario: FormData }) =>
       (await resolver(
         api.POST('/prestadores/{id}/certificado', {
-          params: paramId(p.id),
+          params: { path: { id: p.id } },
           body: { arquivo: '', senha: '' }, // só para o tipo; quem vai no corpo é o FormData
           bodySerializer: () => p.formulario,
         }),

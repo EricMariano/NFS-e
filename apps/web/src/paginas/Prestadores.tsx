@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { useEnviarCertificado, usePrestadores, useRemoverPrestador, useSalvarPrestador, textoOuNulo, type CriarPrestador, type Prestador } from '../api/prestadores';
+import { textoOuNulo } from '../util/texto';
+import { useEnviarCertificado, usePrestadores, useRemoverPrestador, useSalvarPrestador, type CriarPrestador, type Prestador } from '../api/prestadores';
 import { formatarData, situacaoCertificado } from '../util/certificado';
 
 const ANEXOS = ['I', 'II', 'III', 'IV', 'V'] as const;

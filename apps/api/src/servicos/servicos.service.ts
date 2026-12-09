@@ -5,6 +5,7 @@ import { prestadores, servicos } from '../db/schema.js';
 import { CAMPOS_CLASSIFICACAO, type AtualizarServicoDto, type CriarServicoDto, type ServicoDto } from './dto.js';
 import { ClassificacoesService } from './classificacoes.service.js';
 import { indicadorOperacaoExiste } from './indicadores-operacao.js';
+import { tributacaoNacionalExiste } from './tributacao-nacional.js';
 
 type Linha = typeof servicos.$inferSelect;
 
@@ -49,6 +50,13 @@ export class ServicosService {
     }
   }
 
+  /** cTribNac precisa constar na Lista Nacional de Serviços (lista local). */
+  private validarTributacaoNacional(cTribNac: string | null | undefined) {
+    if (cTribNac && !tributacaoNacionalExiste(cTribNac)) {
+      throw new BadRequestException(`cTribNac ${cTribNac} não existe na lista nacional de serviços (código de tributação nacional).`);
+    }
+  }
+
   async criar(contaId: string, dto: CriarServicoDto) {
     const [prestador] = await this.db
       .select({ id: prestadores.id })
@@ -57,6 +65,7 @@ export class ServicosService {
     if (!prestador) throw new NotFoundException('Prestador não encontrado.');
     await this.validarClassificacao(dto.cClassTrib, dto.cst);
     this.validarIndicadorOperacao(dto.cIndOp);
+    this.validarTributacaoNacional(dto.cTribNac);
     const [s] = await this.db
       .insert(servicos)
       .values({
@@ -106,6 +115,7 @@ export class ServicosService {
       await this.validarClassificacao(mudancas.cClassTrib ?? atual.cClassTrib, mudancas.cst ?? atual.cst);
     }
     this.validarIndicadorOperacao(mudancas.cIndOp);
+    this.validarTributacaoNacional(mudancas.cTribNac);
     const [s] = await this.db
       .update(servicos)
       .set({ ...mudancas, ...(classificacaoMudou ? { confirmadoEm: null } : {}), atualizadoEm: new Date() })
@@ -140,12 +150,14 @@ export class ServicosService {
   async garantirServicoConfirmado(contaId: string, id: string, prestadorId?: string) {
     const s = await this.buscar(contaId, id);
     if (prestadorId && s.prestadorId !== prestadorId) {
-      throw new UnprocessableEntityException({ codigo: 'SERVICO_DE_OUTRO_PRESTADOR', message: 'O serviço não pertence ao Prestador da nota.' });
+      throw new UnprocessableEntityException({ statusCode: 422, codigo: 'SERVICO_DE_OUTRO_PRESTADOR', message: 'O serviço não pertence ao Prestador da nota.', error: 'Unprocessable Entity' });
     }
     if (!s.confirmadoEm) {
       throw new UnprocessableEntityException({
+        statusCode: 422,
         codigo: 'SERVICO_NAO_CONFIRMADO',
         message: 'A classificação do serviço ainda não foi confirmada; confirme-a antes de emitir.',
+        error: 'Unprocessable Entity',
       });
     }
     return paraDto(s);

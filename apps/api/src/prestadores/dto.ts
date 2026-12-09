@@ -31,7 +31,7 @@ export class CriarPrestadorDto {
   @MaxLength(150)
   razaoSocial!: string;
 
-  @ApiPropertyOptional({ nullable: true, maxLength: 150 })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 150 })
   @Transform(aparaOuNulo)
   @IsOptional()
   @IsString()
@@ -43,7 +43,7 @@ export class CriarPrestadorDto {
   @IsMunicipioIbge()
   codigoMunicipio!: string;
 
-  @ApiPropertyOptional({ nullable: true, maxLength: 30, description: 'Só se o Prestador tiver cadastro no município emissor.' })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 30, description: 'Só se o Prestador tiver cadastro no município emissor.' })
   @Transform(aparaOuNulo)
   @IsOptional()
   @IsString()

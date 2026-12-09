@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { textoOuNulo } from '../api/prestadores';
+import { textoOuNulo } from '../util/texto';
 import { useRemoverTomador, useSalvarTomador, useTomadores, type CriarTomador, type EnderecoTomador, type TipoTomador, type Tomador } from '../api/tomadores';
 
 const TIPOS: { v: TipoTomador; texto: string }[] = [

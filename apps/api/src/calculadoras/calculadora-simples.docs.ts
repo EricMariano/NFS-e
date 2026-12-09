@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type {
   AliquotasEfetivas,
   AnexoComIss,
@@ -75,7 +75,7 @@ export class TributosItemDoc implements TributosItem {
   @ApiProperty({ ...DEC, required: false }) vCBSSN?: string;
   @ApiProperty({ ...DEC, required: false }) vCBSPendSusp?: string;
   @ApiProperty(DEC) totalItem!: string;
-  @ApiProperty({ type: Object, required: false, description: 'Memória de cálculo da calculadora (estrutura livre).' })
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true, description: 'Memória de cálculo da calculadora (estrutura livre).' })
   memoriaCalculo?: unknown;
 }
 
@@ -134,5 +134,5 @@ export class ResultadoSimplesDoc implements ResultadoSimples {
 export class ErroServicoExternoDoc {
   @ApiProperty() servico!: string;
   @ApiProperty() status!: number;
-  @ApiProperty({ description: 'Corpo da resposta do serviço externo.' }) resposta!: unknown;
+  @ApiProperty({ type: 'object', additionalProperties: true, description: 'Corpo da resposta do serviço externo (JSON livre).' }) resposta!: unknown;
 }

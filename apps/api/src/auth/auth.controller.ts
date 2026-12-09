@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ErroApiDto } from '../comum/erro.dto.js';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { gravarCookieSessao, limparCookieSessao, NOME_COOKIE_SESSAO } from './cookie.js';
@@ -14,7 +15,7 @@ export class AuthController {
 
   @ApiOperation({ summary: 'Cria a conta e o primeiro usuário e abre a sessão (cookie).' })
   @ApiCreatedResponse({ type: ResumoSessaoDto, description: 'Define o cookie de sessão.' })
-  @ApiConflictResponse({ description: 'E-mail já cadastrado.' })
+  @ApiConflictResponse({ type: ErroApiDto, description: 'E-mail já cadastrado.' })
   @Publico()
   @Post('cadastro')
   async cadastro(@Body() dto: CadastroDto, @Res({ passthrough: true }) res: Response) {

@@ -2,14 +2,17 @@ import { BadGatewayException, Body, Controller, Delete, Get, HttpCode, NotFoundE
 import {
   ApiBadGatewayResponse, ApiBadRequestResponse, ApiCookieAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags,
 } from '@nestjs/swagger';
+import { ErroApiDto } from '../comum/erro.dto.js';
+import { ApiParamId } from '../comum/param.js';
 import { ContaId } from '../auth/sessao.js';
 import { IdParams } from '../prestadores/dto.js';
 import { ErroServicoExterno } from '../calculadoras/http.js';
 import { ClassificacoesService } from './classificacoes.service.js';
 import {
-  AtualizarServicoDto, ClassificacaoOpcaoDto, ClassificacoesQuery, CriarServicoDto, IndicadorOperacaoDto, ListarServicosQuery, NbsOpcaoDto, NbsQuery, ServicoDto,
+  AtualizarServicoDto, ClassificacaoOpcaoDto, ClassificacoesQuery, CriarServicoDto, IndicadorOperacaoDto, ListarServicosQuery, NbsOpcaoDto, NbsQuery, ServicoDto, TributacaoNacionalOpcaoDto, TributacaoNacionalQuery,
 } from './dto.js';
 import { INDICADORES_OPERACAO } from './indicadores-operacao.js';
+import { buscarTributacaoNacional } from './tributacao-nacional.js';
 import { ServicosService } from './servicos.service.js';
 
 /** Calculadora fora do ar ou com erro vira 502; 404 dela (código desconhecido) vira 404. */
@@ -50,7 +53,7 @@ export class ServicosApoioController {
   })
   @ApiOkResponse({ type: NbsOpcaoDto, isArray: true })
   @ApiBadGatewayResponse({ description: 'Calculadora indisponível.' })
-  @ApiNotFoundResponse({ description: 'cClassTrib desconhecido pela calculadora.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'cClassTrib desconhecido pela calculadora.' })
   @Get('nbs')
   nbs(@Query() { q, cClassTrib, limite }: NbsQuery) {
     return traduzindo(this.classificacoes.nbs({ q, cClassTrib, limite }));
@@ -65,6 +68,16 @@ export class ServicosApoioController {
   indicadoresOperacao() {
     return INDICADORES_OPERACAO;
   }
+
+  @ApiOperation({
+    summary: 'Busca na Lista Nacional de Serviços (cTribNac, 6 dígitos).',
+    description: 'Lista local, versionada no repositório (a origem consta em `tributacao-nacional.json`). Busca por prefixo do código ou parte da descrição, sem acento. O cTribNac do serviço é validado contra ela.',
+  })
+  @ApiOkResponse({ type: TributacaoNacionalOpcaoDto, isArray: true })
+  @Get('tributacao-nacional')
+  tributacaoNacional(@Query() { q, limite }: TributacaoNacionalQuery) {
+    return buscarTributacaoNacional(q, limite);
+  }
 }
 
 @ApiTags('servicos')
@@ -75,8 +88,8 @@ export class ServicosController {
 
   @ApiOperation({ summary: 'Cadastra um serviço de um Prestador da conta (nasce sem confirmação).' })
   @ApiCreatedResponse({ type: ServicoDto })
-  @ApiBadRequestResponse({ description: 'Formato inválido ou cClassTrib ou cIndOp inexistente nas listas oficiais.' })
-  @ApiNotFoundResponse({ description: 'Prestador não existe ou é de outra conta.' })
+  @ApiBadRequestResponse({ type: ErroApiDto, description: 'Formato inválido ou cClassTrib, cIndOp ou cTribNac inexistente nas listas oficiais.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Prestador não existe ou é de outra conta.' })
   @Post()
   criar(@ContaId() contaId: string, @Body() dto: CriarServicoDto) {
     return this.servico.criar(contaId, dto);
@@ -91,7 +104,8 @@ export class ServicosController {
 
   @ApiOperation({ summary: 'Detalha um serviço.' })
   @ApiOkResponse({ type: ServicoDto })
-  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
+  @ApiParamId()
   @Get(':id')
   obter(@ContaId() contaId: string, @Param() { id }: IdParams) {
     return this.servico.obter(contaId, id);
@@ -102,8 +116,9 @@ export class ServicosController {
     description: 'Alterar NBS, cTribNac, cClassTrib, CST, cIndOp, cAtivSN ou tribISSQN zera `confirmadoEm`.',
   })
   @ApiOkResponse({ type: ServicoDto })
-  @ApiBadRequestResponse({ description: 'Formato inválido ou cClassTrib ou cIndOp inexistente nas listas oficiais.' })
-  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
+  @ApiBadRequestResponse({ type: ErroApiDto, description: 'Formato inválido ou cClassTrib, cIndOp ou cTribNac inexistente nas listas oficiais.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
+  @ApiParamId()
   @Patch(':id')
   atualizar(@ContaId() contaId: string, @Param() { id }: IdParams, @Body() dto: AtualizarServicoDto) {
     return this.servico.atualizar(contaId, id, dto);
@@ -111,8 +126,9 @@ export class ServicosController {
 
   @ApiOperation({ summary: 'O usuário confirma a classificação atual; só serviço confirmado pode emitir nota.' })
   @ApiCreatedResponse({ type: ServicoDto })
-  @ApiBadRequestResponse({ description: 'cClassTrib não consta mais na lista da calculadora.' })
-  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
+  @ApiBadRequestResponse({ type: ErroApiDto, description: 'cClassTrib não consta mais na lista da calculadora.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
+  @ApiParamId()
   @Post(':id/confirmar')
   confirmar(@ContaId() contaId: string, @Param() { id }: IdParams) {
     return this.servico.confirmar(contaId, id);
@@ -120,7 +136,8 @@ export class ServicosController {
 
   @ApiOperation({ summary: 'Remove o serviço.' })
   @ApiNoContentResponse()
-  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
+  @ApiParamId()
   @Delete(':id')
   @HttpCode(204)
   remover(@ContaId() contaId: string, @Param() { id }: IdParams) {

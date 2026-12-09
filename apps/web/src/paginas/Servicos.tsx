@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { usePrestadores } from '../api/prestadores';
 import {
-  useBuscaNbs, useClassificacoes, useConfirmarServico, useIndicadoresOperacao, useRemoverServico, useSalvarServico, useServicos,
+  useBuscaNbs, useBuscaTributacaoNacional, useClassificacoes, useConfirmarServico, useIndicadoresOperacao, useRemoverServico, useSalvarServico, useServicos,
   type AtualizarServico, type CriarServico, type Servico,
 } from '../api/servicos';
-import { textoOuNulo } from '../api/prestadores';
+import { textoOuNulo } from '../util/texto';
 import { formatarData } from '../util/certificado';
 
 const ATIVIDADES = [7, 8, 9, 10, 11, 12, 13, 14, 90] as const;
@@ -243,6 +243,7 @@ function FormularioServico({ prestadorId, servico, aoSalvar, aoFechar }: { prest
       </label>
 
       <BuscaNbs valor={v.nbs} aoEscolher={(nbs) => setV({ ...v, nbs })} />
+      <BuscaTributacaoNacional valor={v.cTribNac} aoEscolher={(cTribNac) => setV({ ...v, cTribNac })} />
       <label>
         Código de tributação nacional (cTribNac, 6 dígitos da LC 116)
         <input {...texto('cTribNac')} required inputMode="numeric" pattern="\d{6}" maxLength={6} />
@@ -300,6 +301,32 @@ function FormularioServico({ prestadorId, servico, aoSalvar, aoFechar }: { prest
       </div>
       {falta && <p className="detalhe">Escolha o NBS e o cClassTrib nas listas para salvar.</p>}
     </form>
+  );
+}
+
+function BuscaTributacaoNacional({ valor, aoEscolher }: { valor: string; aoEscolher: (codigo: string) => void }) {
+  const [q, setQ] = useState('');
+  const busca = useBuscaTributacaoNacional(q);
+  return (
+    <fieldset className="busca">
+      <legend>Lista nacional de serviços</legend>
+      <label>
+        Buscar serviço (código ou descrição)
+        <input value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      {busca.isFetching && <p className="detalhe">Buscando…</p>}
+      {busca.error && <p role="alert" className="erro">{busca.error.message}</p>}
+      {busca.data?.length === 0 && <p className="detalhe">Nenhum serviço encontrado.</p>}
+      <ul className="opcoes">
+        {busca.data?.map((o) => (
+          <li key={o.codigo}>
+            <button type="button" className="opcao" aria-pressed={o.codigo === valor} onClick={() => aoEscolher(o.codigo)}>
+              {o.codigo} - {o.descricao}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
   );
 }
 

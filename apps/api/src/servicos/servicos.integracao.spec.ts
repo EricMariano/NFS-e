@@ -118,6 +118,9 @@ describe('servicos (integração)', () => {
     const inexistente = await criar(cookie, prestadorId, { cClassTrib: '000999' });
     expect(inexistente.status).toBe(400);
     expect(inexistente.corpo.message).toMatch(/não existe na lista/);
+    const semCTribNac = await criar(cookie, prestadorId, { cTribNac: '999999' });
+    expect(semCTribNac.status).toBe(400);
+    expect(semCTribNac.corpo.message).toMatch(/lista nacional de serviços/);
     // cIndOp pode faltar (exportação, sem tributação)
     const exportacao = await criar(cookie, prestadorId, { cClassTrib: '410004', cst: '410', cIndOp: null, tribISSQN: 3 });
     expect(exportacao.status).toBe(201);
@@ -209,7 +212,7 @@ describe('servicos (integração)', () => {
 
     const casos: [string, object][] = [
       ['nbs', { nbs: '115022100' }],
-      ['cTribNac', { cTribNac: '010102' }],
+      ['cTribNac', { cTribNac: '010201' }],
       ['cClassTrib+cst', { cClassTrib: '200001', cst: '200' }],
       ['cIndOp', { cIndOp: '100302' }],
       ['cAtivSN', { cAtivSN: 8 }],
@@ -258,5 +261,10 @@ describe('servicos (integração)', () => {
     expect((await chamar('/servicos/apoio/classificacoes?nbs=123', { cookie })).status).toBe(400);
     expect((await chamar('/servicos/apoio/nbs?q=programa', { cookie })).corpo).toEqual([{ codigo: '115022000', descricao: 'Serviços de programação' }]);
     expect((await chamar('/servicos/apoio/nbs?cClassTrib=000001', { cookie })).status).toBe(200);
+    const trib = await chamar('/servicos/apoio/tributacao-nacional?q=PROGRAMACAO', { cookie });
+    expect(trib.status).toBe(200);
+    expect(trib.corpo).toContainEqual({ codigo: '010201', descricao: 'Programação.' });
+    expect((await chamar('/servicos/apoio/tributacao-nacional?q=010101', { cookie })).corpo[0].codigo).toBe('010101');
+    expect((await chamar('/servicos/apoio/tributacao-nacional?limite=0', { cookie })).status).toBe(400);
   });
 });

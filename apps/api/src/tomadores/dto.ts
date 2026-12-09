@@ -75,7 +75,7 @@ export class EnderecoDto {
   @MaxLength(60)
   numero!: string;
 
-  @ApiPropertyOptional({ nullable: true, maxLength: 156 })
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 156 })
   @Transform(aparaOuNulo)
   @IsOptional()
   @IsString()
@@ -110,19 +110,19 @@ export class CriarTomadorDto {
   @IsIn(TIPOS_TOMADOR)
   tipo!: TipoTomador;
 
-  @ApiPropertyOptional({ nullable: true, example: '12ABC34501DE35', description: 'Só no tipo pj. CNPJ numérico ou alfanumérico; aceita máscara e minúsculas.' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '12ABC34501DE35', description: 'Só no tipo pj. CNPJ numérico ou alfanumérico; aceita máscara e minúsculas.' })
   @Transform(({ value }) => (typeof value === 'string' && value.trim() === '' ? null : comoCnpj({ value })))
   @IsOptional()
   @IsCnpj()
   cnpj?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, example: '52998224725', description: 'Só no tipo pf; aceita máscara.' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '52998224725', description: 'Só no tipo pf; aceita máscara.' })
   @Transform(soDigitosOuNulo)
   @IsOptional()
   @IsCpf()
   cpf?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, minLength: 1, maxLength: 40, description: 'Só no tipo exterior: número de identificação fiscal. Exclusivo com `motivoSemNif`.' })
+  @ApiPropertyOptional({ type: String, nullable: true, minLength: 1, maxLength: 40, description: 'Só no tipo exterior: número de identificação fiscal. Exclusivo com `motivoSemNif`.' })
   @Transform(aparaOuNulo)
   @IsOptional()
   @IsString()
@@ -142,7 +142,7 @@ export class CriarTomadorDto {
   @MaxLength(300)
   nome!: string;
 
-  @ApiPropertyOptional({ nullable: true, format: 'email', maxLength: 80 })
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'email', maxLength: 80 })
   @Transform(({ value }) => {
     const v = aparaOuNulo({ value });
     return typeof v === 'string' ? v.toLowerCase() : v;
@@ -152,7 +152,7 @@ export class CriarTomadorDto {
   @MaxLength(80)
   email?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, example: '1133334444', description: 'De 6 a 20 dígitos; aceita máscara.' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '1133334444', description: 'De 6 a 20 dígitos; aceita máscara.' })
   @Transform(soDigitosOuNulo)
   @IsOptional()
   @Matches(/^\d{6,20}$/, { message: 'telefone deve ter de 6 a 20 dígitos.' })

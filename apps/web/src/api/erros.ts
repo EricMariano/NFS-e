@@ -1,3 +1,7 @@
+import type { components } from '@nfse/contratos';
+
+export type ErroApi = components['schemas']['ErroApiDto'];
+
 /** Traduz o status HTTP da API em mensagem para o usuário. */
 export function mensagemDeErro(status: number | undefined, contexto: 'cadastro' | 'login' | 'geral' = 'geral'): string {
   switch (status) {
@@ -38,9 +42,9 @@ export class ErroHttp extends Error {
   }
 }
 
-/** Corpo de erro do Nest: `message` é texto ou lista (validação). */
-function mensagemDoCorpo(corpo: unknown): string | undefined {
-  const m = (corpo as { message?: unknown } | null)?.message;
+/** Corpo de erro da API (`ErroApiDto`): `message` é texto ou lista (validação). */
+function mensagemDoCorpo(corpo: ErroApi | undefined): string | undefined {
+  const m = corpo?.message;
   if (typeof m === 'string') return m;
   if (Array.isArray(m)) return m.filter((x) => typeof x === 'string').join(' ');
   return undefined;
@@ -57,8 +61,9 @@ export async function resolver<T>(chamada: Promise<Resultado<T>>): Promise<T | u
   if (!r) throw new ErroHttp(mensagemDeErro(undefined));
   if (r.response.ok) return r.data;
   const { status } = r.response;
-  const codigo = (r.error as { codigo?: unknown } | null)?.codigo;
-  const doCorpo = [400, 404, 409, 413, 422].includes(status) ? mensagemDoCorpo(r.error) : undefined;
-  const mensagem = (typeof codigo === 'string' && MENSAGENS_CERTIFICADO[codigo]) || doCorpo || mensagemDeErro(status);
-  throw new ErroHttp(mensagem, status, typeof codigo === 'string' ? codigo : undefined);
+  const erro = r.error as ErroApi | undefined;
+  const codigo = erro?.codigo;
+  const doCorpo = [400, 404, 409, 413, 422].includes(status) ? mensagemDoCorpo(erro) : undefined;
+  const mensagem = (codigo && MENSAGENS_CERTIFICADO[codigo]) || doCorpo || mensagemDeErro(status);
+  throw new ErroHttp(mensagem, status, codigo);
 }

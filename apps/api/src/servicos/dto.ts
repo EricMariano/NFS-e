@@ -49,7 +49,7 @@ export class CriarServicoDto {
   @IsCodigoNumerico(3, 'cst')
   cst!: string;
 
-  @ApiPropertyOptional({ nullable: true, example: '100301', description: 'Indicador de operação (cIndOp), 6 dígitos; só quando há tributação.' })
+  @ApiPropertyOptional({ type: String, nullable: true, example: '100301', description: 'Indicador de operação (cIndOp), 6 dígitos; só quando há tributação.' })
   @Transform(aparaOuNulo)
   @IsOptional()
   @IsCodigoNumerico(6, 'cIndOp')
@@ -117,6 +117,27 @@ export class ClassificacaoOpcaoDto {
 export class NbsOpcaoDto {
   @ApiProperty({ example: '115022000' }) codigo!: string;
   @ApiProperty() descricao!: string;
+}
+
+export class TributacaoNacionalOpcaoDto {
+  @ApiProperty({ example: '010101', description: 'cTribNac, 6 dígitos.' }) codigo!: string;
+  @ApiProperty({ example: 'Análise e desenvolvimento de sistemas.' }) descricao!: string;
+}
+
+export class TributacaoNacionalQuery {
+  @ApiPropertyOptional({ description: 'Texto: prefixo do código ou parte da descrição, sem distinção de acento.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  q?: string;
+
+  @ApiPropertyOptional({ default: 50, minimum: 1, maximum: 500, type: Number })
+  @Transform(comoInteiro)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limite?: number;
 }
 
 export class ClassificacoesQuery {

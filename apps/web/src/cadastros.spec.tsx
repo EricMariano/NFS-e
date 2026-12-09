@@ -187,6 +187,7 @@ it('cadastra serviço escolhendo NBS e cClassTrib nas listas de apoio', async ()
     'GET /servicos/apoio/classificacoes': () =>
       json(200, [{ cClassTrib: '000001', cst: '000', descricao: 'Situações tributadas integralmente', tratamento: 'Tributação integral', percentualReducaoCbs: '0', percentualReducaoIbsUf: '0', percentualReducaoIbsMun: '0', exigeGrupoDesoneracao: false }]),
     'GET /servicos/apoio/nbs': () => json(200, [{ codigo: '115022000', descricao: 'Serviços de desenvolvimento de software' }]),
+    'GET /servicos/apoio/tributacao-nacional': () => json(200, [{ codigo: '010101', descricao: 'Análise e desenvolvimento de sistemas.' }]),
     'POST /servicos': async (req) => json(201, servico(await req.json())),
   });
   renderizar('/servicos');
@@ -195,7 +196,9 @@ it('cadastra serviço escolhendo NBS e cClassTrib nas listas de apoio', async ()
   await userEvent.type(screen.getByLabelText('Descrição do serviço'), 'Desenvolvimento de software');
   await userEvent.type(screen.getByLabelText('Buscar NBS (código ou descrição)'), 'software');
   await userEvent.click(await screen.findByRole('button', { name: /115022000 - Serviços/ }));
-  await userEvent.type(screen.getByLabelText(/cTribNac/), '010101');
+  await userEvent.type(screen.getByLabelText('Buscar serviço (código ou descrição)'), 'sistemas');
+  await userEvent.click(await screen.findByRole('button', { name: /010101 - Análise/ }));
+  expect(screen.getByLabelText(/cTribNac/)).toHaveValue('010101');
   await userEvent.click(await screen.findByRole('button', { name: /000001 - Situações/ }));
   await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
