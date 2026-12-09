@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Console em JSON (logging.structured.format.console; padrão ecs). O include de console-appender.xml
+     do Spring Boot não suporta formato estruturado, por isso o appender é declarado aqui. -->
+<configuration>
+	<include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+	<appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+		<encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+			<format>${CONSOLE_LOG_STRUCTURED_FORMAT:-ecs}</format>
+			<charset>${CONSOLE_LOG_CHARSET}</charset>
+		</encoder>
+	</appender>
+	<!-- Abaixo de INFO, só o código do emissor: ver LimiteLogTerceiros. -->
+	<turboFilter class="br.com.nfsesaas.emissor.log.LimiteLogTerceiros"/>
+	<root level="INFO">
+		<appender-ref ref="CONSOLE"/>
+	</root>
+</configuration>

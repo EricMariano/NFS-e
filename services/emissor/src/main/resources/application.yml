@@ -4,6 +4,8 @@ spring:
   threads:
     virtual:
       enabled: true
+  mvc:
+    log-request-details: false
   datasource:
     url: ${EMISSOR_DB_URL:jdbc:postgresql://localhost:5433/nfse}
     username: ${EMISSOR_DB_USER:nfse}
@@ -18,6 +20,14 @@ spring:
     multipart:
       max-file-size: 256KB
       max-request-size: 300KB
+
+# Logs em JSON (ECS) no console: nível, logger, mensagem e o MDC (correlationId, idDps).
+# Nunca logar corpo de requisição: spring.mvc.log-request-details fica desligado e
+# LimiteLogTerceiros impede DEBUG/TRACE de bibliotecas, mesmo se ligado por variável de ambiente.
+logging:
+  structured:
+    format:
+      console: ecs
 
 server:
   port: 8090

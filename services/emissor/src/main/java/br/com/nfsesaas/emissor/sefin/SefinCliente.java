@@ -140,7 +140,10 @@ public class SefinCliente {
         var ssl = MtlsContexto.criar(cert, truststore);
         try (var http = HttpClient.newBuilder().sslContext(ssl).connectTimeout(cfg.connectTimeout())
                 .followRedirects(HttpClient.Redirect.NEVER).build()) {
-            var resp = http.send(req.build(), HttpResponse.BodyHandlers.ofByteArray());
+            var pronto = req.build();
+            var resp = http.send(pronto, HttpResponse.BodyHandlers.ofByteArray());
+            // Só método, caminho e status: nunca corpo, headers nem certificado. O correlationId vem do MDC.
+            log.info("Sefin {} {} status={}", pronto.method(), pronto.uri().getPath(), resp.statusCode());
             return new Resposta(resp.statusCode(), new String(resp.body(), StandardCharsets.UTF_8));
         } catch (HttpTimeoutException e) {
             return new ResultadoSefin.FalhaTransitoria("Tempo esgotado na chamada à Sefin.", null);

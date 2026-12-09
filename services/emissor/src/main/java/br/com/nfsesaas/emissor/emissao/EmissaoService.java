@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import br.com.nfsesaas.emissor.assinatura.AssinadorDps;
 import br.com.nfsesaas.emissor.certificado.CertificadoService;
 import br.com.nfsesaas.emissor.dps.DpsInvalidaException;
 import br.com.nfsesaas.emissor.dps.DpsInvalidaException.Erro;
+import br.com.nfsesaas.emissor.dps.DpsMontada;
 import br.com.nfsesaas.emissor.dps.DpsMontador;
 import br.com.nfsesaas.emissor.dps.DpsRequisicao;
 import br.com.nfsesaas.emissor.emissao.ArmazenamentoXml.ArmazenamentoException;
@@ -100,7 +102,14 @@ public class EmissaoService {
         // Valida a entrada (422) antes de tocar no banco.
         var montada = montador.montar(comEmissao(dps, dhNovo));
         String idDps = montada.idDps();
+        // idDps no MDC: sai em todo log da emissão (junto do correlationId).
+        try (var ignorado = MDC.putCloseable("idDps", idDps)) {
+            return emitirComId(certId, dps, dhNovo, montada, idDps);
+        }
+    }
 
+    private Emissao emitirComId(UUID certId, DpsRequisicao dps, OffsetDateTime dhNovo, DpsMontada montada,
+            String idDps) {
         var meta = certificados.metadados(certId).orElseThrow(CertificadoNaoEncontradoException::new);
         if (!meta.cnpj().equals(dps.prestador().cnpj())) {
             throw new DpsInvalidaException(List.of(new Erro("prestador.cnpj", "Diferente do CNPJ do certificado.")));
@@ -137,12 +146,24 @@ public class EmissaoService {
     }
 
     public Emissao consultar(String idDps) {
-        return repo.buscar(validarId(idDps)).orElseThrow(() -> new EmissaoException(HttpStatus.NOT_FOUND, "EMISSAO_NAO_ENCONTRADA"));
+        try (var ignorado = MDC.putCloseable("idDps", validarId(idDps))) {
+            return buscar(idDps);
+        }
+    }
+
+    private Emissao buscar(String idDps) {
+        return repo.buscar(idDps).orElseThrow(() -> new EmissaoException(HttpStatus.NOT_FOUND, "EMISSAO_NAO_ENCONTRADA"));
     }
 
     /** Lê o XML do bucket e confere o SHA-256 gravado no banco. */
     public byte[] xml(String idDps) {
-        Emissao e = consultar(idDps);
+        try (var ignorado = MDC.putCloseable("idDps", validarId(idDps))) {
+            return lerXml(idDps);
+        }
+    }
+
+    private byte[] lerXml(String idDps) {
+        Emissao e = buscar(idDps);
         if (e.status() != StatusEmissao.EMITIDA) {
             throw new EmissaoException(HttpStatus.NOT_FOUND, "XML_INDISPONIVEL");
         }
