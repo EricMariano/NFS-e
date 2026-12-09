@@ -1,15 +1,20 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
+import { ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiResponse, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { gravarCookieSessao, limparCookieSessao, NOME_COOKIE_SESSAO } from './cookie.js';
-import { CadastroDto, LoginDto } from './dto.js';
+import { CadastroDto, LoginDto, ResumoSessaoDto } from './dto.js';
 import { Publico } from './publico.decorator.js';
 import { Sessao, type SessaoAtual } from './sessao.js';
 
+@ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  @ApiOperation({ summary: 'Cria a conta e o primeiro usuário e abre a sessão (cookie).' })
+  @ApiCreatedResponse({ type: ResumoSessaoDto, description: 'Define o cookie de sessão.' })
+  @ApiConflictResponse({ description: 'E-mail já cadastrado.' })
   @Publico()
   @Post('cadastro')
   async cadastro(@Body() dto: CadastroDto, @Res({ passthrough: true }) res: Response) {
@@ -18,6 +23,10 @@ export class AuthController {
     return resumo;
   }
 
+  @ApiOperation({ summary: 'Abre a sessão (cookie) com e-mail e senha.' })
+  @ApiOkResponse({ type: ResumoSessaoDto, description: 'Define o cookie de sessão.' })
+  @ApiUnauthorizedResponse({ description: 'E-mail ou senha inválidos.' })
+  @ApiResponse({ status: 429, description: 'Tentativas demais para este e-mail e IP.' })
   @Publico()
   @Post('login')
   @HttpCode(200)
@@ -28,6 +37,8 @@ export class AuthController {
   }
 
   /** Idempotente: sem sessão também responde 204. */
+  @ApiOperation({ summary: 'Encerra a sessão e limpa o cookie.' })
+  @ApiNoContentResponse()
   @Publico()
   @Post('logout')
   @HttpCode(204)
@@ -36,6 +47,10 @@ export class AuthController {
     limparCookieSessao(res);
   }
 
+  @ApiOperation({ summary: 'Usuário e conta da sessão atual.' })
+  @ApiCookieAuth('sessao')
+  @ApiOkResponse({ type: ResumoSessaoDto })
+  @ApiUnauthorizedResponse({ description: 'Sem sessão válida.' })
   @Get('eu')
   eu(@Sessao() sessao: SessaoAtual) {
     return this.auth.resumo(sessao);

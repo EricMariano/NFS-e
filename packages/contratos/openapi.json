@@ -1,0 +1,869 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/saude": {
+      "get": {
+        "operationId": "SaudeController_verificar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaudeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Estado da API e de suas dependências.",
+        "tags": [
+          "saude"
+        ]
+      }
+    },
+    "/auth/cadastro": {
+      "post": {
+        "operationId": "AuthController_cadastro",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CadastroDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Define o cookie de sessão.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoSessaoDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "E-mail já cadastrado."
+          }
+        },
+        "summary": "Cria a conta e o primeiro usuário e abre a sessão (cookie).",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Define o cookie de sessão.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoSessaoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha inválidos."
+          },
+          "429": {
+            "description": "Tentativas demais para este e-mail e IP."
+          }
+        },
+        "summary": "Abre a sessão (cookie) com e-mail e senha.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Encerra a sessão e limpa o cookie.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/eu": {
+      "get": {
+        "operationId": "AuthController_eu",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumoSessaoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão válida."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Usuário e conta da sessão atual.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/calculos/simples/nfse/exemplo": {
+      "get": {
+        "operationId": "CalculosController_exemplo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoSimplesDoc"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroServicoExternoDoc"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Calcula uma NFS-e de exemplo (desenvolvimento).",
+        "tags": [
+          "calculos"
+        ]
+      }
+    },
+    "/calculos/simples/nfse": {
+      "post": {
+        "operationId": "CalculosController_calcular",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperacaoNfseSimplesDoc"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoSimplesDoc"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroServicoExternoDoc"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Calcula CBS/IBS de uma NFS-e do Simples na calculadora oficial.",
+        "tags": [
+          "calculos"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "NFS-e API",
+    "description": "API do micro-SaaS de NFS-e com simulador de IBS/CBS.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "sessao": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "nfse_sessao",
+        "description": "Sessão aberta por POST /auth/login ou /auth/cadastro."
+      }
+    },
+    "schemas": {
+      "EstadoDependenciaDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "detalhe": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "DependenciasDto": {
+        "type": "object",
+        "properties": {
+          "postgres": {
+            "$ref": "#/components/schemas/EstadoDependenciaDto"
+          },
+          "calculadora-simples": {
+            "$ref": "#/components/schemas/EstadoDependenciaDto"
+          },
+          "calculadora-regular": {
+            "$ref": "#/components/schemas/EstadoDependenciaDto"
+          }
+        },
+        "required": [
+          "postgres",
+          "calculadora-simples",
+          "calculadora-regular"
+        ]
+      },
+      "SaudeDto": {
+        "type": "object",
+        "properties": {
+          "api": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "dependencias": {
+            "$ref": "#/components/schemas/DependenciasDto"
+          }
+        },
+        "required": [
+          "api",
+          "dependencias"
+        ]
+      },
+      "CadastroDto": {
+        "type": "object",
+        "properties": {
+          "nomeConta": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Acme Tecnologia"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 128,
+            "format": "password"
+          }
+        },
+        "required": [
+          "nomeConta",
+          "email",
+          "senha"
+        ]
+      },
+      "UsuarioRespostaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ]
+      },
+      "ContaRespostaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ]
+      },
+      "ResumoSessaoDto": {
+        "type": "object",
+        "properties": {
+          "usuario": {
+            "$ref": "#/components/schemas/UsuarioRespostaDto"
+          },
+          "conta": {
+            "$ref": "#/components/schemas/ContaRespostaDto"
+          }
+        },
+        "required": [
+          "usuario",
+          "conta"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "format": "password"
+          }
+        },
+        "required": [
+          "email",
+          "senha"
+        ]
+      },
+      "ItemResolucaoDoc": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "number"
+          },
+          "cAtivSN": {
+            "type": "string"
+          },
+          "anexoAplicado": {
+            "type": "string"
+          },
+          "tipoAliquota": {
+            "type": "string"
+          },
+          "pCBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "pIBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "motivo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "numero",
+          "cAtivSN",
+          "anexoAplicado",
+          "tipoAliquota",
+          "motivo"
+        ]
+      },
+      "ResolucaoAliquotasDoc": {
+        "type": "object",
+        "properties": {
+          "fatorR": {
+            "type": "boolean"
+          },
+          "indSublimite": {
+            "type": "boolean"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemResolucaoDoc"
+            }
+          }
+        },
+        "required": [
+          "fatorR",
+          "indSublimite",
+          "itens"
+        ]
+      },
+      "MotivoEstadoDoc": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "descricao"
+        ]
+      },
+      "TributosItemDoc": {
+        "type": "object",
+        "properties": {
+          "vRBSNitem": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "tpRBSN": {
+            "type": "number"
+          },
+          "tpRBSNDescricao": {
+            "type": "string"
+          },
+          "vBC": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "pIBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "vIBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "vIBSPendSusp": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "pCBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "vCBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "vCBSPendSusp": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "totalItem": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "memoriaCalculo": {
+            "type": "object",
+            "description": "Memória de cálculo da calculadora (estrutura livre)."
+          }
+        },
+        "required": [
+          "vRBSNitem",
+          "tpRBSN",
+          "tpRBSNDescricao",
+          "vBC",
+          "totalItem"
+        ]
+      },
+      "ErroCalculoDoc": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "pointer": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title"
+        ]
+      },
+      "ObjetoResultadoDoc": {
+        "type": "object",
+        "properties": {
+          "nObj": {
+            "type": "number"
+          },
+          "estadoItem": {
+            "type": "string",
+            "enum": [
+              "CALCULADO",
+              "CALCULO_SIMULADO",
+              "NAO_CALCULADO",
+              "INCONSISTENCIA_ENTRADA",
+              "NAO_IMPLEMENTADO",
+              "FALHA_TECNICA"
+            ]
+          },
+          "motivoEstado": {
+            "$ref": "#/components/schemas/MotivoEstadoDoc"
+          },
+          "tribCalc": {
+            "$ref": "#/components/schemas/TributosItemDoc"
+          },
+          "erros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroCalculoDoc"
+            }
+          }
+        },
+        "required": [
+          "nObj",
+          "estadoItem"
+        ]
+      },
+      "TotalResultadoDoc": {
+        "type": "object",
+        "properties": {
+          "vRBSNtot": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "vBC": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "vIBSSNtot": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "vCBSSNtot": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "totalTributos": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          }
+        },
+        "required": [
+          "vRBSNtot",
+          "vBC",
+          "vIBSSNtot",
+          "vCBSSNtot",
+          "totalTributos"
+        ]
+      },
+      "ResultadoSimplesDoc": {
+        "type": "object",
+        "properties": {
+          "oper": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "resolucaoAliquotas": {
+            "$ref": "#/components/schemas/ResolucaoAliquotasDoc"
+          },
+          "objetos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjetoResultadoDoc"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/TotalResultadoDoc"
+          }
+        },
+        "required": [
+          "oper",
+          "objetos"
+        ]
+      },
+      "ErroServicoExternoDoc": {
+        "type": "object",
+        "properties": {
+          "servico": {
+            "type": "string"
+          },
+          "status": {
+            "type": "number"
+          },
+          "resposta": {
+            "type": "object",
+            "description": "Corpo da resposta do serviço externo."
+          }
+        },
+        "required": [
+          "servico",
+          "status",
+          "resposta"
+        ]
+      },
+      "ParAliquotasDoc": {
+        "type": "object",
+        "properties": {
+          "pCBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "pIBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto.",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pCBSSN"
+        ]
+      },
+      "AnexoComIssDoc": {
+        "type": "object",
+        "properties": {
+          "pCBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "pIBSSN": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto.",
+            "nullable": true
+          },
+          "semRedistribuicaoISS": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ParAliquotasDoc"
+              }
+            ]
+          }
+        },
+        "required": [
+          "pCBSSN"
+        ]
+      },
+      "AliquotasEfetivasDoc": {
+        "type": "object",
+        "properties": {
+          "fatorR": {
+            "type": "boolean"
+          },
+          "impedimentoSublimite": {
+            "type": "boolean"
+          },
+          "anexoI": {
+            "$ref": "#/components/schemas/ParAliquotasDoc"
+          },
+          "anexoII": {
+            "$ref": "#/components/schemas/ParAliquotasDoc"
+          },
+          "anexoIII": {
+            "$ref": "#/components/schemas/AnexoComIssDoc"
+          },
+          "anexoIV": {
+            "$ref": "#/components/schemas/AnexoComIssDoc"
+          },
+          "anexoV": {
+            "$ref": "#/components/schemas/AnexoComIssDoc"
+          }
+        },
+        "required": [
+          "fatorR"
+        ]
+      },
+      "ItemNfseDoc": {
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "number",
+            "enum": [
+              1
+            ]
+          },
+          "cAtivSN": {
+            "type": "string"
+          },
+          "cClassTrib": {
+            "type": "string"
+          },
+          "nbs": {
+            "type": "string"
+          },
+          "baseCalculo": {
+            "type": "string",
+            "example": "1000.00",
+            "description": "Decimal como texto."
+          },
+          "tribISSQN": {
+            "type": "string",
+            "enum": [
+              "1",
+              "2",
+              "3",
+              "4"
+            ],
+            "description": "1 tributável; 2 imunidade; 3 exportação; 4 não incidência."
+          },
+          "tpRetISSQN": {
+            "type": "string",
+            "enum": [
+              "1",
+              "2",
+              "3"
+            ],
+            "description": "1 não retido; 2 retido pelo tomador; 3 retido pelo intermediário."
+          }
+        },
+        "required": [
+          "numero",
+          "cAtivSN",
+          "cClassTrib",
+          "nbs",
+          "baseCalculo"
+        ]
+      },
+      "OperacaoNfseSimplesDoc": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "versao": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "tpDoc": {
+            "type": "string",
+            "enum": [
+              "91"
+            ]
+          },
+          "opSimpNac": {
+            "type": "string",
+            "enum": [
+              "3",
+              "4"
+            ],
+            "description": "3 = ME/EPP optante do Simples. MEI (2) está fora do escopo da calculadora."
+          },
+          "regApIBSCBSSN": {
+            "type": "string",
+            "enum": [
+              "1",
+              "2",
+              "3"
+            ]
+          },
+          "regApTribSN": {
+            "type": "string",
+            "enum": [
+              "1",
+              "2",
+              "3"
+            ]
+          },
+          "aliquotasEfetivas": {
+            "$ref": "#/components/schemas/AliquotasEfetivasDoc"
+          },
+          "itens": {
+            "minItems": 1,
+            "maxItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemNfseDoc"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "versao",
+          "data",
+          "tpDoc",
+          "opSimpNac",
+          "regApIBSCBSSN",
+          "regApTribSN",
+          "aliquotasEfetivas",
+          "itens"
+        ]
+      }
+    }
+  }
+}
