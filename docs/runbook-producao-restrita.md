@@ -12,18 +12,15 @@ Objetivo: emitir uma NFS-e de teste na produção restrita da Sefin Nacional (se
 
 ## Variáveis do emissor a ajustar
 
-O `compose.yaml` não repassa as três abaixo ao emissor (valem os padrões do `application.yml`). Para mudá-las sem editar o `compose.yaml`, crie `compose.override.yaml` (não versionado) na raiz:
+O `compose.yaml` repassa as três abaixo ao emissor. Para mudá-las, exporte-as no shell ou ponha-as no `.env` da raiz (modelo em `.env.example`):
 
-```yaml
-services:
-  emissor:
-    environment:
-      EMISSOR_SEFIN_URL: https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional
-      EMISSOR_SEFIN_ID_DPS_FORMATO: auto
-      EMISSOR_ASSINATURA_ALGORITMO: rsa-sha1
+```bash
+export EMISSOR_SEFIN_URL=https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional
+export EMISSOR_SEFIN_ID_DPS_FORMATO=auto
+export EMISSOR_ASSINATURA_ALGORITMO=rsa-sha1
 ```
 
-Depois: `docker compose up -d emissor`.
+Depois: `docker compose up -d emissor` (recria o contêiner com os novos valores). Sem definir nada valem os padrões da tabela; `EMISSOR_SEFIN_URL` vazia usa a URL padrão. Não defina `EMISSOR_ASSINATURA_ALGORITMO` nem `EMISSOR_SEFIN_ID_DPS_FORMATO` como string vazia no emissor fora do compose: o Spring não cai no padrão e o serviço não sobe.
 
 | Variável | Padrão | O que fazer |
 |---|---|---|

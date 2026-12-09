@@ -17,3 +17,8 @@ O emissor guarda o certificado A1 (PKCS#12) de cada Prestador e a senha dele no 
 - O emissor abre o certificado em memória (`CertificadoService.abrir`) para assinar e para o mTLS; chave e senha existem decifradas só durante a chamada.
 - O token único entre API e emissor autentica o serviço, não o Prestador; a API continua responsável por checar a conta dona do certificado.
 - Testes de integração rodam num schema exclusivo por execução, no Postgres do compose.
+
+## Revisão de 2026-12-09 (F7.2)
+
+- O limite de upload do certificado caiu de 256 KB para 64 KB: um PKCS#12 de A1 tem poucos KB, e 64 KB ainda cobre cadeias longas. O teto vale no emissor (`spring.servlet.multipart.max-file-size: 64KB`, `max-request-size: 100KB`) e na API, que recusa antes com 413 e não repassa o arquivo; o nginx da web limita o corpo a 256 KB.
+- Ao substituir o certificado de um Prestador, a API manda o emissor apagar o anterior (revogação), para não ficar certificado antigo guardado sem uso.

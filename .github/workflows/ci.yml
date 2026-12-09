@@ -93,3 +93,16 @@ jobs:
       - name: mvn test
         working-directory: services/emissor
         run: mvn -B -q test
+
+  imagens:
+    name: Imagens (build e smoke test de emissor, api e web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # Sobe cada imagem com postgres, redis, s3 e s3-init, sem as calculadoras. Em falha, o script mostra os logs.
+      - name: Construir e subir emissor, api e web
+        run: ./scripts/smoke-imagens.sh
+      - name: Derrubar
+        if: always()
+        run: docker compose --profile apps down -v

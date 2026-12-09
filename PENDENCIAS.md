@@ -14,6 +14,7 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
 
 - [ ] **Rodar uma vez o workflow "Calculadoras da Receita" no GitHub**
   O build das imagens das calculadoras e a checagem `dbAtualizada` no runner nunca foram executados (F0.6). Depende do repositório remoto existir.
+  Também vale conferir o primeiro run do CI, em especial o job `imagens` (smoke test de emissor, api e web, F7.4), que só rodou localmente.
   Como: aba Actions → "Calculadoras da Receita" → Run workflow. Se quiser, marque o job do CI como check obrigatório na proteção da branch `main`.
 
 ## Segredos de produção
@@ -125,9 +126,9 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
   Hoje API e emissor usam o mesmo usuário dono do banco. Um vazamento da credencial da API alcançaria os certificados A1 cifrados.
   Como: siga `docs/seguranca-banco.md` (`scripts/db-papeis.sql`): três papéis (dono, `nfse_api`, `nfse_emissor`), `DB_MIGRAR_NO_INICIO=false` na API e `SPRING_FLYWAY_USER` no emissor. Em banco gerenciado, rode o script com o usuário administrador do provedor.
 
-- [ ] **Trocar o segredo e o token de desenvolvimento no emissor e restringir a rede**
-  O emissor só tem o token compartilhado (`EMISSOR_TOKEN`) como defesa; qualquer processo que o alcance com o token apaga ou usa certificados.
-  Como: além do token novo (já listado acima), não publique a porta 8090 (nem a 9190) fora da rede interna dos serviços.
+- [ ] **Restringir a rede do emissor**
+  O emissor só tem o token compartilhado (`EMISSOR_TOKEN`, ver "Segredos de produção") como defesa; qualquer processo que o alcance com o token apaga ou usa certificados.
+  Como: não publique a porta 8090 (nem a 9190) fora da rede interna dos serviços.
 
 - [ ] **Rodar a API de produção com `NODE_ENV=production`**
   `/docs` (Swagger UI) só sobe com `NODE_ENV` diferente de `production`; confirme que a API de produção roda com `NODE_ENV=production`.

@@ -93,6 +93,11 @@ services:
       EMISSOR_S3_SECRET_KEY: ${S3_SECRET_KEY:-nfse-dev-segredo}
       EMISSOR_S3_LOCK_MODO: GOVERNANCE
       EMISSOR_S3_RETENCAO_DIAS: "1"
+      # Sefin Nacional e assinatura (docs/runbook-producao-restrita.md). Padrões iguais aos do application.yml:
+      # variável vazia quebraria o Spring (o yml só cai no padrão se ela não existir), por isso o padrão fica explícito aqui.
+      EMISSOR_SEFIN_URL: ${EMISSOR_SEFIN_URL:-}
+      EMISSOR_SEFIN_ID_DPS_FORMATO: ${EMISSOR_SEFIN_ID_DPS_FORMATO:-auto}
+      EMISSOR_ASSINATURA_ALGORITMO: ${EMISSOR_ASSINATURA_ALGORITMO:-rsa-sha1}
     ports: ["8090:8090"]
     depends_on:
       postgres: { condition: service_healthy }
