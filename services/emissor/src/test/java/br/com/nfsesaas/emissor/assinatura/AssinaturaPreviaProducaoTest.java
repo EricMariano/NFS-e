@@ -10,7 +10,8 @@ import org.springframework.test.context.TestPropertySource;
 import br.com.nfsesaas.emissor.TesteBase;
 
 /** Em produção a rota de depuração nem é registrada. */
-@TestPropertySource(properties = "emissor.ambiente=producao")
+@TestPropertySource(properties = {"emissor.ambiente=producao", "emissor.confirma-producao=sim",
+        "emissor.sefin.url=https://sefin.nfse.gov.br/v2"})
 class AssinaturaPreviaProducaoTest extends TesteBase {
 
     @Autowired

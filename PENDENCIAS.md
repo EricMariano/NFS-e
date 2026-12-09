@@ -42,6 +42,7 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
 - [ ] **Confirmar a URL base da API da Sefin na produção restrita e o formato do JSON**
   O Swagger da Sefin exige certificado de cliente (mTLS), então a pesquisa (F1.1) não conseguiu lê-lo. A URL base pode ser `.../API/SefinNacional` (página oficial) ou `.../SefinNacional` (projetos de terceiros), e o corpo `{"dpsXmlGZipB64": ...}` veio de terceiros. Sem isso, a F1.5 só confirma no primeiro envio real.
   Como: com o A1 instalado no navegador, abra https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional/docs/index e salve o `swagger.json` (ou `openapi.json`) em `docs/pesquisa/` (fora de qualquer pasta com certificado).
+  Também falta confirmar o formato do `{id}` em `/dps/{id}` (42 dígitos ou `DPS` + 42) e os nomes dos campos das respostas. O emissor tolera as variações e tenta os dois formatos de Id (F1.5); depois de confirmar, fixe `EMISSOR_SEFIN_URL` e `EMISSOR_SEFIN_ID_DPS_FORMATO` no emissor.
 
 - [ ] **Confirmar o algoritmo de assinatura aceito pela Sefin (SHA-1 ou SHA-256)**
   O manual antigo pede RSA-SHA1, e a documentação 1.02 não diz nada. O emissor assina com RSA-SHA1 por padrão e aceita RSA-SHA256 por configuração (F1.4). Se a Sefin recusar, o erro esperado é E0714.

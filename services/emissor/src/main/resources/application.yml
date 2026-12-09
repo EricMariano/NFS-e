@@ -44,6 +44,22 @@ emissor:
   chave-versao: ${EMISSOR_CHAVE_VERSAO:1}
   # Token compartilhado com a API, enviado no header X-Emissor-Token. Obrigatório.
   token: ${EMISSOR_TOKEN:}
+  # Só com "sim" o emissor aceita EMISSOR_AMBIENTE=producao (senão falha no startup).
+  confirma-producao: ${EMISSOR_CONFIRMA_PRODUCAO:}
+  sefin:
+    # Base da API da Sefin Nacional. Vazio em produção-restrita = default
+    # https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional, NÃO CONFIRMADO
+    # (terceiros usam .../SefinNacional sem "/API"). Em produção é obrigatória.
+    url: ${EMISSOR_SEFIN_URL:}
+    # Só para testes: permite URL sem "restrita" no host em produção-restrita.
+    permite-url-livre: ${EMISSOR_SEFIN_PERMITE_URL_LIVRE:false}
+    connect-timeout: ${EMISSOR_SEFIN_CONNECT_TIMEOUT:10s}
+    request-timeout: ${EMISSOR_SEFIN_REQUEST_TIMEOUT:60s}
+    # Truststore extra (PKCS12/JKS), somado ao cacerts do JDK. Normalmente vazio: a Sefin usa cadeia pública.
+    truststore-extra: ${EMISSOR_SEFIN_TRUSTSTORE:}
+    truststore-senha: ${EMISSOR_SEFIN_TRUSTSTORE_SENHA:}
+    # Formato do {id} em /dps/{id}: sem-prefixo (42 dígitos), com-prefixo ("DPS"+42) ou auto (tenta os dois). Não confirmado.
+    id-dps-formato: ${EMISSOR_SEFIN_ID_DPS_FORMATO:auto}
   # Algoritmo da assinatura XMLDSig: rsa-sha1 (padrão, como no manual da Sefin) ou rsa-sha256.
   assinatura:
     algoritmo: ${EMISSOR_ASSINATURA_ALGORITMO:rsa-sha1}
