@@ -34,7 +34,7 @@ public class ConfiguracaoSeguranca {
             throw new IllegalStateException("EMISSOR_TOKEN não definido.");
         }
         var registro = new FilterRegistrationBean<>(new TokenFilter(token));
-        registro.addUrlPatterns("/certificados", "/certificados/*");
+        registro.addUrlPatterns("/certificados", "/certificados/*", "/dps", "/dps/*");
         return registro;
     }
 }

@@ -6,10 +6,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import br.com.nfsesaas.emissor.dps.DpsInvalidaException;
 
 /** Respostas de erro fixas: nunca devolvem mensagem de exceção, que poderia citar dado sensível. */
 @RestControllerAdvice
@@ -21,6 +24,17 @@ public class TratamentoDeErros {
     ResponseEntity<Map<String, String>> invalido(CertificadoInvalidoException e) {
         return ResponseEntity.unprocessableEntity()
                 .body(Map.of("codigo", e.motivo().name(), "mensagem", e.getMessage()));
+    }
+
+    @ExceptionHandler(DpsInvalidaException.class)
+    ResponseEntity<Map<String, Object>> dpsInvalida(DpsInvalidaException e) {
+        return ResponseEntity.unprocessableEntity().body(Map.of("codigo", "DPS_INVALIDA", "erros", e.erros()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<Map<String, String>> corpoIlegivel(HttpMessageNotReadableException e) {
+        // Sem a mensagem do Jackson, que cita trechos do corpo.
+        return ResponseEntity.badRequest().body(Map.of("codigo", "REQUISICAO_INVALIDA"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

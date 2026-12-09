@@ -215,7 +215,7 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 - Aceite: teste de redaction.
 
 ### F7.2 Revisão de segurança
-- CSRF para rotas com cookie, headers de segurança, rate limit, tamanho máximo de upload, permissões do usuário do banco, revisão do fluxo do certificado. Corrigir o que achar; registrar o resto em `PENDENCIAS.md`.
+- CSRF para rotas com cookie, headers de segurança, rate limit, tamanho máximo de upload, permissões do usuário do banco, revisão do fluxo do certificado (inclui apagar no emissor o certificado substituído: hoje ele fica guardado). Corrigir o que achar; registrar o resto em `PENDENCIAS.md`.
 
 ### F7.3 Roteiro de teste em produção restrita
 - `scripts/e2e-producao-restrita.sh` e `docs/runbook-producao-restrita.md`: cadastra Prestador com o certificado do usuário, emite uma nota, baixa XML e DANFSe. Execução depende do usuário (certificado real).

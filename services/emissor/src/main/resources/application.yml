@@ -36,6 +36,8 @@ management:
 emissor:
   # Só "producao-restrita" é aceito em desenvolvimento e testes (CLAUDE.md).
   ambiente: ${EMISSOR_AMBIENTE:producao-restrita}
+  # Vai em infDPS/verAplic (1 a 20 caracteres).
+  versao-aplicacao: ${EMISSOR_VERSAO_APLICACAO:emissor-0.1.0}
   # Chave mestra AES-256 em Base64 (32 bytes). Obrigatória; sem valor padrão.
   chave-mestra: ${EMISSOR_CHAVE_MESTRA:}
   # Versão da chave mestra, gravada em cada certificado para permitir rotação (ADR 0009).
