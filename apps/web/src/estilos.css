@@ -4,7 +4,7 @@
   background: #f5f6f8;
 }
 body { margin: 0; }
-main { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+main { max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
 .topo {
   display: flex; justify-content: space-between; align-items: center;
   padding: 0.75rem 1rem; background: #fff; border-bottom: 1px solid #dde1e6;
@@ -26,3 +26,29 @@ button {
 button:disabled { opacity: 0.6; cursor: default; }
 button.link { padding: 0; color: #1f5fbf; background: none; text-decoration: underline; }
 .erro { color: #b42318; margin: 0; }
+input, select, textarea { padding: 0.5rem; font: inherit; border: 1px solid #b8bfc7; border-radius: 4px; }
+.topo nav a.active { font-weight: 700; }
+main > * + * { margin-top: 1rem; }
+.cartao h2 { margin: 0; font-size: 1.15rem; }
+.itens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.item {
+  display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start;
+  background: #fff; padding: 0.75rem 1rem; border: 1px solid #dde1e6; border-radius: 8px;
+}
+.acoes { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.detalhe { color: #5b6470; font-size: 0.85rem; margin: 0; }
+.selo { display: inline-block; margin-top: 0.3rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.8rem; }
+.selo.ok { color: #05603a; background: #d1fadf; }
+.selo.aviso { color: #7a4b00; background: #fef0c7; }
+.selo.erro-selo { color: #b42318; background: #fee4e2; }
+.alerta { margin: 0; padding: 0.6rem 0.8rem; color: #7a4b00; background: #fef0c7; border-radius: 4px; }
+.alerta.perigo { color: #b42318; background: #fee4e2; }
+.sucesso { color: #05603a; margin: 0; }
+.destaque { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; padding: 0.75rem; background: #f5f6f8; border-radius: 4px; }
+.destaque dt { color: #5b6470; }
+.destaque dd { margin: 0; font-weight: 600; }
+label.marcar { flex-direction: row; align-items: center; gap: 0.5rem; }
+fieldset.busca { display: flex; flex-direction: column; gap: 0.6rem; border: 1px solid #dde1e6; border-radius: 4px; }
+.opcoes { list-style: none; margin: 0; padding: 0; max-height: 12rem; overflow-y: auto; }
+button.opcao { width: 100%; text-align: left; color: inherit; background: #fff; border: 1px solid #dde1e6; margin-bottom: 2px; }
+button.opcao[aria-pressed="true"] { background: #e0ecff; border-color: #1f5fbf; }

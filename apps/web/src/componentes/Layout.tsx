@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useLogout, useSessao } from '../api/sessao';
 
 export function Layout() {
@@ -14,6 +14,9 @@ export function Layout() {
         <nav>
           {sessao ? (
             <>
+              <NavLink to="/prestadores">Prestadores</NavLink>
+              <NavLink to="/servicos">Serviços</NavLink>
+              <NavLink to="/tomadores">Tomadores</NavLink>
               <span className="conta">{sessao.conta.nome}</span>
               <button type="button" className="link" onClick={() => logout.mutate()} disabled={logout.isPending}>
                 Sair

@@ -15,3 +15,50 @@ export function mensagemDeErro(status: number | undefined, contexto: 'cadastro' 
       return status >= 500 ? 'Erro no servidor. Tente novamente em instantes.' : 'Não foi possível concluir a operação.';
   }
 }
+
+/** Mensagens em português para o `codigo` do 422 do certificado A1 (iguais às da API, para o caso de a mensagem não vir). */
+export const MENSAGENS_CERTIFICADO: Record<string, string> = {
+  ARQUIVO_OU_SENHA_INVALIDO: 'O arquivo não é um certificado A1 (.pfx/.p12) válido ou a senha está incorreta.',
+  SEM_CHAVE_PRIVADA: 'O arquivo não contém a chave privada do certificado.',
+  CNPJ_NAO_ENCONTRADO: 'Não foi possível identificar o CNPJ no certificado.',
+  CNPJ_DIVERGENTE: 'O CNPJ do certificado é diferente do CNPJ do Prestador.',
+  CNPJ_ESPERADO_INVALIDO: 'O CNPJ do Prestador é inválido.',
+  VENCIDO: 'O certificado está vencido.',
+  AINDA_NAO_VALIDO: 'O certificado ainda não está válido.',
+};
+
+/** Erro de uma chamada à API, com o status e o `codigo` (422) para as telas decidirem a mensagem. */
+export class ErroHttp extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+    readonly codigo?: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Corpo de erro do Nest: `message` é texto ou lista (validação). */
+function mensagemDoCorpo(corpo: unknown): string | undefined {
+  const m = (corpo as { message?: unknown } | null)?.message;
+  if (typeof m === 'string') return m;
+  if (Array.isArray(m)) return m.filter((x) => typeof x === 'string').join(' ');
+  return undefined;
+}
+
+type Resultado<T> = { data?: T; error?: unknown; response: Response };
+
+/**
+ * Espera uma chamada do openapi-fetch e devolve `data`; se falhar, lança ErroHttp com mensagem em português.
+ * 400, 404, 409 e 422 usam a mensagem da API (já em português); o resto usa o texto padrão por status.
+ */
+export async function resolver<T>(chamada: Promise<Resultado<T>>): Promise<T | undefined> {
+  const r = await chamada.catch(() => undefined);
+  if (!r) throw new ErroHttp(mensagemDeErro(undefined));
+  if (r.response.ok) return r.data;
+  const { status } = r.response;
+  const codigo = (r.error as { codigo?: unknown } | null)?.codigo;
+  const doCorpo = [400, 404, 409, 413, 422].includes(status) ? mensagemDoCorpo(r.error) : undefined;
+  const mensagem = (typeof codigo === 'string' && MENSAGENS_CERTIFICADO[codigo]) || doCorpo || mensagemDeErro(status);
+  throw new ErroHttp(mensagem, status, typeof codigo === 'string' ? codigo : undefined);
+}

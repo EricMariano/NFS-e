@@ -8,3 +8,9 @@ export const api = createClient<paths>({
   credentials: 'include',
   fetch: (req) => globalThis.fetch(req),
 });
+
+/**
+ * O contrato gerado não declara o parâmetro `{id}` das rotas (o Swagger não lê @Param de DTO; ver relatório).
+ * O openapi-fetch monta a URL com `params.path` em tempo de execução; o tipo é ajustado aqui.
+ */
+export const paramId = (id: string) => ({ path: { id } }) as unknown as { path?: never };
