@@ -187,6 +187,7 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 
 ### F4.3 Job de emissão
 - Calcula IBS/CBS na calculadora do Simples (alíquotas da F3) para mostrar e guardar a prévia (a DPS leva só a classificação; o valor oficial vem na NFS-e devolvida pela Sefin, que deve ser lido do XML e gravado), monta o DTO do emissor, chama `POST /emissoes`, grava chave de acesso, número, chave do objeto e SHA-256; trata rejeição (status `rejeitada` com motivo) e falha transitória (retentativa).
+- `POST /notas/previa`: mesmo cálculo de IBS/CBS sem gravar nada, ligado ao espaço já reservado na tela Nova nota (F4.5). `GET /notas` passa a devolver o nome do Tomador (da fotografia) para a lista.
 - Aceite: testes com calculadora e emissor falsos; reprocessar uma nota emitida não chama o emissor de novo.
 
 ### F4.4 DANFSe e download do XML
