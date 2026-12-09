@@ -1031,7 +1031,7 @@ export interface components {
             senha: string;
             /**
              * Format: binary
-             * @description PKCS#12 (.pfx/.p12) do certificado A1, até 256 KB.
+             * @description PKCS#12 (.pfx/.p12) do certificado A1, até 64 KB.
              */
             arquivo: string;
         };
@@ -2336,7 +2336,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErroApiDto"];
                 };
             };
-            /** @description Arquivo maior que 256 KB. */
+            /** @description Arquivo maior que 64 KB. */
             413: {
                 headers: {
                     [name: string]: unknown;

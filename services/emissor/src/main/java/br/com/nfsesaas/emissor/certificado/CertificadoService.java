@@ -60,6 +60,11 @@ public class CertificadoService {
         return repo.buscarMetadados(id);
     }
 
+    /** Remove o certificado (apaga ou zera o material cifrado, conforme haja emissões). */
+    public CertificadoRepository.Remocao remover(UUID id) {
+        return repo.remover(id);
+    }
+
     /** Decifra e abre o certificado. Uso interno do emissor. */
     public Optional<Aberto> abrir(UUID id) {
         return repo.buscarLinha(id).map(l -> {

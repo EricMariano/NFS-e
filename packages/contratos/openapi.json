@@ -524,7 +524,7 @@
             }
           },
           "413": {
-            "description": "Arquivo maior que 256 KB.",
+            "description": "Arquivo maior que 64 KB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3604,7 +3604,7 @@
           "arquivo": {
             "type": "string",
             "format": "binary",
-            "description": "PKCS#12 (.pfx/.p12) do certificado A1, até 256 KB."
+            "description": "PKCS#12 (.pfx/.p12) do certificado A1, até 64 KB."
           }
         },
         "required": [

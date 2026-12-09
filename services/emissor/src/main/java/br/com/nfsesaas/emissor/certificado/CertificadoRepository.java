@@ -48,19 +48,46 @@ public class CertificadoRepository {
     public Optional<Metadados> buscarMetadados(UUID id) {
         return jdbc.sql("""
                 SELECT id, cnpj, titular, serie, validade_inicio, validade_fim, criado_em
-                FROM certificados WHERE id = :id
+                FROM certificados WHERE id = :id AND revogado_em IS NULL
                 """).param("id", id).query(CertificadoRepository::metadados).optional();
     }
 
     public Optional<Linha> buscarLinha(UUID id) {
         return jdbc.sql("""
                 SELECT id, pkcs12_cifrado, pkcs12_nonce, senha_cifrada, senha_nonce, chave_versao
-                FROM certificados WHERE id = :id
+                FROM certificados WHERE id = :id AND revogado_em IS NULL
                 """).param("id", id)
                 .query((rs, n) -> new Linha(rs.getObject("id", UUID.class), rs.getBytes("pkcs12_cifrado"),
                         rs.getBytes("pkcs12_nonce"), rs.getBytes("senha_cifrada"), rs.getBytes("senha_nonce"),
                         rs.getInt("chave_versao")))
                 .optional();
+    }
+
+    public enum Remocao { APAGADO, REVOGADO, NAO_ENCONTRADO }
+
+    /**
+     * Apaga o certificado; se já houver emissões que o referenciam (FK), zera o material cifrado e
+     * mantém os metadados para auditoria. Idempotente: revogar de novo não faz nada.
+     */
+    public Remocao remover(UUID id) {
+        int apagadas = jdbc.sql("""
+                DELETE FROM certificados WHERE id = :id
+                AND NOT EXISTS (SELECT 1 FROM emissoes WHERE certificado_id = :id)
+                """).param("id", id).update();
+        if (apagadas > 0) {
+            return Remocao.APAGADO;
+        }
+        int revogadas = jdbc.sql("""
+                UPDATE certificados SET pkcs12_cifrado = NULL, pkcs12_nonce = NULL,
+                    senha_cifrada = NULL, senha_nonce = NULL, revogado_em = now()
+                WHERE id = :id AND revogado_em IS NULL
+                """).param("id", id).update();
+        if (revogadas > 0) {
+            return Remocao.REVOGADO;
+        }
+        boolean existe = jdbc.sql("SELECT count(*) FROM certificados WHERE id = :id").param("id", id)
+                .query(Integer.class).single() > 0;
+        return existe ? Remocao.REVOGADO : Remocao.NAO_ENCONTRADO;
     }
 
     private static Metadados metadados(java.sql.ResultSet rs, int n) throws java.sql.SQLException {

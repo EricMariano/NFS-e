@@ -70,7 +70,7 @@ export class PrestadoresController {
   @ApiCreatedResponse({ type: PrestadorDto })
   @ApiBadRequestResponse({ type: ErroApiDto, description: 'Arquivo ou senha ausentes.' })
   @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
-  @ApiPayloadTooLargeResponse({ type: ErroApiDto, description: 'Arquivo maior que 256 KB.' })
+  @ApiPayloadTooLargeResponse({ type: ErroApiDto, description: 'Arquivo maior que 64 KB.' })
   @ApiUnprocessableEntityResponse({ type: ErroApiDto,
     description:
       'Certificado recusado pelo emissor. Campo `codigo`: ARQUIVO_OU_SENHA_INVALIDO, SEM_CHAVE_PRIVADA, CNPJ_NAO_ENCONTRADO, CNPJ_DIVERGENTE, VENCIDO, AINDA_NAO_VALIDO.',

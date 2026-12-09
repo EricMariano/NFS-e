@@ -142,6 +142,6 @@ export class EnviarCertificadoDto {
 
 /** Só para o OpenAPI: forma completa do multipart. */
 export class EnviarCertificadoMultipartDto extends EnviarCertificadoDto {
-  @ApiProperty({ type: 'string', format: 'binary', description: 'PKCS#12 (.pfx/.p12) do certificado A1, até 256 KB.' })
+  @ApiProperty({ type: 'string', format: 'binary', description: 'PKCS#12 (.pfx/.p12) do certificado A1, até 64 KB.' })
   arquivo!: unknown;
 }

@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,5 +47,13 @@ public class CertificadoController {
     @GetMapping("/certificados/{id}")
     public ResponseEntity<Metadados> obter(@PathVariable UUID id) {
         return servico.metadados(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    /** 204 quando apagou ou zerou o material; 404 se o id não existe. */
+    @DeleteMapping("/certificados/{id}")
+    public ResponseEntity<Void> remover(@PathVariable UUID id) {
+        return servico.remover(id) == CertificadoRepository.Remocao.NAO_ENCONTRADO
+                ? ResponseEntity.notFound().build()
+                : ResponseEntity.noContent().build();
     }
 }

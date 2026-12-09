@@ -125,16 +125,19 @@ describe('logs: redação e correlação (integração)', () => {
 
   it('redação: cadastro, login, upload de certificado e criação de nota não deixam segredo no log', async (ctx) => {
     if (!noAr) ctx.skip();
-    const { email, cookie } = await cadastrar();
-    const valorCookie = cookie.split('=')[1]!;
-    const login = await fetch(base + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', cookie, authorization: 'Bearer abc-segredo' }, body: JSON.stringify({ email, senha: SENHA_CONTA }) });
+    const { email, cookie: cookieCadastro } = await cadastrar();
+    const valorCookie = cookieCadastro.split('=')[1]!;
+    const cookie0 = cookieCadastro;
+    const login = await fetch(base + '/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', cookie: cookie0, authorization: 'Bearer abc-segredo' }, body: JSON.stringify({ email, senha: SENHA_CONTA }) });
     expect(login.status).toBeLessThan(300);
+    const cookie = login.headers.getSetCookie()[0]!.split(';')[0]!; // o login rotaciona a sessão
+    const valorCookieNovo = cookie.split('=')[1]!;
     const c = await cenario(cookie);
     expect((await enviarCertificado(cookie, c.prestadorId)).status).toBe(502); // emissor falso não tem /certificados
     expect((await criarNota(cookie, c)).status).toBe(201);
 
     const tudo = linhas.join('\n');
-    for (const segredo of [SENHA_CONTA, SENHA_CERT, CONTEUDO_ARQUIVO, TOKEN_EMISSOR, valorCookie, 'abc-segredo', '11222333000181']) expect(tudo).not.toContain(segredo);
+    for (const segredo of [SENHA_CONTA, SENHA_CERT, CONTEUDO_ARQUIVO, TOKEN_EMISSOR, valorCookie, valorCookieNovo, 'abc-segredo', '11222333000181']) expect(tudo).not.toContain(segredo);
     const acessos = registros().filter((r) => r.msg === 'requisicao');
     expect(acessos.length).toBeGreaterThanOrEqual(6);
     for (const a of acessos) {

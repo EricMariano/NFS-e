@@ -1,4 +1,4 @@
-import { ArgumentsHost, Catch, HttpException, InternalServerErrorException } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, Catch, HttpException, InternalServerErrorException, PayloadTooLargeException } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import type { NextFunction, Request, Response } from 'express';
 import { CABECALHO_CORRELACAO, comCorrelacao, normalizarCorrelacao } from './contexto.js';
@@ -28,6 +28,12 @@ export function middlewareCorrelacao(req: Request, res: Response, next: NextFunc
 export class FiltroExcecoes extends BaseExceptionFilter {
   override catch(erro: unknown, host: ArgumentsHost) {
     if (erro instanceof HttpException) return super.catch(erro, host);
+    // Erros do body-parser (corpo grande demais, JSON malformado) trazem status 4xx.
+    const status = (erro as { status?: unknown } | null)?.status;
+    if (status === 413) return super.catch(new PayloadTooLargeException('Corpo da requisição grande demais.'), host);
+    if (status === 400 && (erro as { type?: unknown }).type === 'entity.parse.failed') {
+      return super.catch(new BadRequestException('Corpo da requisição não é um JSON válido.'), host);
+    }
     const codigo = (erro as { code?: unknown } | null)?.code ?? (erro as { cause?: { code?: unknown } } | null)?.cause?.code;
     obterLog().error({ tipo: erro instanceof Error ? erro.constructor.name : typeof erro, codigo: typeof codigo === 'string' ? codigo.slice(0, 40) : undefined }, 'erro não tratado');
     super.catch(new InternalServerErrorException(), host);

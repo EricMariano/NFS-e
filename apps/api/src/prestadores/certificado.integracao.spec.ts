@@ -19,17 +19,20 @@ type Resposta = { status: number; corpo: unknown };
 function emissorFalso() {
   const recebidas: { headers: IncomingMessage['headers']; corpo: Buffer; url: string }[] = [];
   let resposta: Resposta = { status: 201, corpo: {} };
+  const respostaPorMetodo: Record<string, Resposta | undefined> = {};
   const servidor: Server = createServer((req, res) => {
     const partes: Buffer[] = [];
     req.on('data', (c: Buffer) => partes.push(c));
     req.on('end', () => {
       recebidas.push({ headers: req.headers, corpo: Buffer.concat(partes), url: req.url ?? '' });
-      res.writeHead(resposta.status, { 'content-type': 'application/json' }).end(JSON.stringify(resposta.corpo));
+      const r = respostaPorMetodo[req.method ?? ''] ?? resposta;
+      res.writeHead(r.status, { 'content-type': 'application/json' }).end(JSON.stringify(r.corpo));
     });
   });
   return {
     servidor,
     recebidas,
+    respostaPorMetodo,
     responder: (r: Resposta) => (resposta = r),
     iniciar: () => new Promise<string>((ok) => servidor.listen(0, '127.0.0.1', () => ok(`http://127.0.0.1:${(servidor.address() as AddressInfo).port}/api`))),
   };
@@ -142,6 +145,44 @@ describe('POST /prestadores/:id/certificado (emissor falso)', () => {
     expect(g).toMatchObject({ certificadoId: metadados.id, certificadoTitular: 'ACME LTDA' });
   });
 
+  it('ao substituir o certificado, apaga o anterior no emissor; falha nessa limpeza não derruba o envio', async (ctx) => {
+    if (!noAr) ctx.skip();
+    const cookie = await novaConta();
+    const id = await novoPrestador(cookie);
+    emissor.responder({ status: 201, corpo: metadados });
+    expect((await enviar(cookie, id)).status).toBe(201);
+    expect(emissor.recebidas.map((c) => c.url)).toEqual(['/api/certificados']); // primeiro envio: nada a apagar
+
+    const segundo = { ...metadados, id: '5b0c1f3e-0000-4000-8000-000000000002' };
+    emissor.responder({ status: 201, corpo: segundo });
+    expect((await enviar(cookie, id)).status).toBe(201);
+    const apagou = emissor.recebidas.find((c) => c.url === `/api/certificados/${metadados.id}`);
+    expect(apagou).toBeDefined();
+    expect(apagou!.headers['x-emissor-token']).toBe('token-de-teste');
+
+    // Limpeza que falha: o novo certificado vale mesmo assim.
+    const terceiro = { ...metadados, id: '5b0c1f3e-0000-4000-8000-000000000003' };
+    emissor.responder({ status: 500, corpo: {} });
+    const resp = emissor.respostaPorMetodo;
+    resp.POST = { status: 201, corpo: terceiro };
+    const r = await enviar(cookie, id);
+    resp.POST = undefined;
+    expect(r.status).toBe(201);
+    expect(r.corpo.certificadoId).toBe(terceiro.id);
+  });
+
+  it('ao remover o Prestador, apaga o certificado dele no emissor', async (ctx) => {
+    if (!noAr) ctx.skip();
+    const cookie = await novaConta();
+    const id = await novoPrestador(cookie);
+    emissor.responder({ status: 201, corpo: metadados });
+    await enviar(cookie, id);
+    emissor.recebidas.length = 0;
+    const r = await fetch(`${base}/prestadores/${id}`, { method: 'DELETE', headers: { cookie } });
+    expect(r.status).toBe(204);
+    expect(emissor.recebidas.map((c) => `${c.url}`)).toEqual([`/api/certificados/${metadados.id}`]);
+  });
+
   it('usa o CNPJ do Prestador mesmo que o cliente mande outro', async (ctx) => {
     if (!noAr) ctx.skip();
     const cookie = await novaConta();
@@ -192,11 +233,11 @@ describe('POST /prestadores/:id/certificado (emissor falso)', () => {
     expect((await enviar(cookie, id)).status).toBe(502);
   });
 
-  it('recusa arquivo acima de 256 KB (413), sem arquivo ou sem senha (400), sem chamar o emissor', async (ctx) => {
+  it('recusa arquivo acima de 64 KB (413), sem arquivo ou sem senha (400), sem chamar o emissor', async (ctx) => {
     if (!noAr) ctx.skip();
     const cookie = await novaConta();
     const id = await novoPrestador(cookie);
-    expect((await enviar(cookie, id, { bytes: Buffer.alloc(256 * 1024 + 1, 1) })).status).toBe(413);
+    expect((await enviar(cookie, id, { bytes: Buffer.alloc(64 * 1024 + 1, 1) })).status).toBe(413);
     expect((await enviar(cookie, id, { bytes: null })).status).toBe(400);
     expect((await enviar(cookie, id, { senha: null })).status).toBe(400);
     expect((await enviar(cookie, id, { bytes: Buffer.alloc(0) })).status).toBe(400);
@@ -224,7 +265,7 @@ describe('POST /prestadores/:id/certificado (emissor falso)', () => {
     await enviar(cookie, id);
     emissor.responder({ status: 500, corpo: { detalhe: SENHA } });
     await enviar(cookie, id);
-    await enviar(cookie, id, { bytes: Buffer.alloc(256 * 1024 + 1, 1) });
+    await enviar(cookie, id, { bytes: Buffer.alloc(64 * 1024 + 1, 1) });
     await enviar(cookie, id, { senha: null });
     const tudo = logger.linhas.join('\n');
     expect(tudo).not.toContain(SENHA);

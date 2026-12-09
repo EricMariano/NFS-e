@@ -110,3 +110,26 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
 
 - [ ] **Decidir quem arca com o IBS/CBS por fora no simulador**
   Por padrão o simulador assume que o preço do serviço se mantém e o Tomador paga o tributo por cima (custo do Tomador igual nos dois cenários depois do crédito). A alternativa é preço final fixo, em que o Prestador absorve o tributo. Diga se quer a alternativa como opção na tela.
+
+## Segurança em produção (F7.2)
+
+- [ ] **Servir a web e a API por HTTPS e ligar `COOKIE_SECURE=true`**
+  Sem TLS o cookie de sessão trafega em claro. Com `COOKIE_SECURE=true` o cookie vira `Secure` e a API e o nginx da web passam a enviar HSTS.
+  Como: coloque um proxy com certificado (Caddy, Traefik, balanceador do provedor) na frente do nginx da web, e defina `COOKIE_SECURE=true` na API e no contêiner da web (o nginx lê a mesma variável). Só ligue HSTS quando tiver certeza do HTTPS: o navegador passa a recusar http por 180 dias.
+
+- [ ] **Definir `ORIGENS_PERMITIDAS` e `TRUST_PROXY` na API de produção**
+  `ORIGENS_PERMITIDAS` (ex.: `https://app.seudominio.com.br`, várias separadas por vírgula) é a lista usada na defesa CSRF e no CORS; sem ela vale `WEB_ORIGIN`, e o padrão é `localhost`. `TRUST_PROXY` faz o limite de login e cadastro enxergar o IP real; sem ele, todos os usuários atrás do proxy dividem um IP e se bloqueiam. Ajuste o número de saltos ao seu proxy (`1` com o nginx da web direto na frente).
+  Como: variáveis de ambiente do serviço `api`. Se a API for exposta sem proxy, não defina `TRUST_PROXY` (o header `X-Forwarded-For` seria falsificável).
+
+- [ ] **Criar os papéis de banco com privilégio mínimo**
+  Hoje API e emissor usam o mesmo usuário dono do banco. Um vazamento da credencial da API alcançaria os certificados A1 cifrados.
+  Como: siga `docs/seguranca-banco.md` (`scripts/db-papeis.sql`): três papéis (dono, `nfse_api`, `nfse_emissor`), `DB_MIGRAR_NO_INICIO=false` na API e `SPRING_FLYWAY_USER` no emissor. Em banco gerenciado, rode o script com o usuário administrador do provedor.
+
+- [ ] **Trocar o segredo e o token de desenvolvimento no emissor e restringir a rede**
+  O emissor só tem o token compartilhado (`EMISSOR_TOKEN`) como defesa; qualquer processo que o alcance com o token apaga ou usa certificados.
+  Como: além do token novo (já listado acima), não publique a porta 8090 (nem a 9190) fora da rede interna dos serviços.
+
+- [ ] **Rodar a API de produção com `NODE_ENV=production`**
+  `/docs` (Swagger UI) só sobe com `NODE_ENV` diferente de `production`; confirme que a API de produção roda com `NODE_ENV=production`.
+  Como: defina `NODE_ENV=production` no serviço `api`.
+

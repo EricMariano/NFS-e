@@ -5,6 +5,7 @@ import { DB, type Db } from '../db/db.module.js';
 import { prestadores } from '../db/schema.js';
 import { EmissorClient } from '../emissor/emissor.client.js';
 import { traduzirErroEmissor } from '../emissor/erros.js';
+import { obterLog } from '../log/log.js';
 import type { AtualizarPrestadorDto, CriarPrestadorDto, PrestadorDto } from './dto.js';
 
 type Linha = typeof prestadores.$inferSelect;
@@ -34,8 +35,8 @@ const paraDto = (p: Linha): PrestadorDto => ({
 const violouUnicidade = (e: unknown) =>
   [e, (e as { cause?: unknown })?.cause].some((x) => (x as { code?: string } | undefined)?.code === '23505');
 
-/** O emissor aceita até 256 KB (ADR 0009). */
-export const LIMITE_CERTIFICADO_BYTES = 256 * 1024;
+/** Um PKCS#12 de A1 tem poucos KB; 64 KB cobre cadeias longas. O emissor aplica o mesmo teto. */
+export const LIMITE_CERTIFICADO_BYTES = 64 * 1024;
 
 /** Toda consulta filtra por `contaId` (ADR 0008); Prestador de outra conta é 404. */
 @Injectable()
@@ -102,12 +103,24 @@ export class PrestadoresService {
   async remover(contaId: string, id: string) {
     let r;
     try {
-      r = await this.db.delete(prestadores).where(and(eq(prestadores.id, id), eq(prestadores.contaId, contaId))).returning({ id: prestadores.id });
+      r = await this.db.delete(prestadores).where(and(eq(prestadores.id, id), eq(prestadores.contaId, contaId))).returning({ id: prestadores.id, certificadoId: prestadores.certificadoId });
     } catch (e) {
       if (violouReferencia(e)) throw new ConflictException('Há notas emitidas com este cadastro; ele não pode ser removido.');
       throw e;
     }
     if (r.length === 0) throw new NotFoundException('Prestador não encontrado.');
+    await this.apagarCertificadoNoEmissor(r[0]!.certificadoId);
+  }
+
+  /** Não derruba a operação do usuário: se o emissor falhar, só registra (o certificado órfão é inofensivo sem Prestador). */
+  private async apagarCertificadoNoEmissor(certificadoId: string | null) {
+    if (!certificadoId) return;
+    try {
+      await this.emissor.removerCertificado(certificadoId);
+    } catch (e) {
+      const status = (e as { status?: number | null }).status ?? null;
+      obterLog().warn({ certificadoId, status }, 'falha ao apagar certificado no emissor');
+    }
   }
 
   /**
@@ -116,6 +129,7 @@ export class PrestadoresService {
    */
   async enviarCertificado(contaId: string, id: string, arquivo: Buffer, senha: string) {
     const prestador = await this.obter(contaId, id);
+    const anterior = prestador.certificadoId;
     let meta;
     try {
       meta = await this.emissor.cadastrarCertificado(arquivo, senha, prestador.cnpj);
@@ -133,6 +147,8 @@ export class PrestadoresService {
       .where(and(eq(prestadores.id, id), eq(prestadores.contaId, contaId)))
       .returning();
     if (!p) throw new NotFoundException('Prestador não encontrado.');
+    // O certificado substituído não pode ficar guardado no emissor.
+    if (anterior && anterior !== meta.id) await this.apagarCertificadoNoEmissor(anterior);
     return paraDto(p);
   }
 }

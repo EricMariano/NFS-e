@@ -246,7 +246,7 @@ function CertificadoPrestador({ prestador }: { prestador: Prestador }) {
       )}
       <form ref={formRef} onSubmit={submeter}>
         <label>
-          Arquivo do certificado (.pfx ou .p12, até 256 KB)
+          Arquivo do certificado (.pfx ou .p12, até 64 KB)
           <input type="file" name="arquivo" accept=".pfx,.p12" />
         </label>
         <label>

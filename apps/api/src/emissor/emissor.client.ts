@@ -107,6 +107,24 @@ export class EmissorClient {
   }
 
   /**
+   * Apaga o certificado no emissor (ou zera o material cifrado, se já houve emissões).
+   * 404 conta como sucesso (já não existe).
+   */
+  async removerCertificado(certificadoId: string, timeoutMs = 15_000): Promise<void> {
+    let resposta: Response;
+    try {
+      resposta = await fetch(`${this.baseUrl}/certificados/${encodeURIComponent(certificadoId)}`, {
+        method: 'DELETE',
+        headers: { ...cabecalhosCorrelacao(), 'X-Emissor-Token': this.token },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch {
+      throw new ErroEmissor(null, null);
+    }
+    if (!resposta.ok && resposta.status !== 404) throw new ErroEmissor(resposta.status, null);
+  }
+
+  /**
    * XML da NFS-e emitida (`GET /emissoes/{idDps}/xml`): o emissor lê do S3 e confere o SHA-256.
    * Erros viram `ErroEmissor` com status e código fixo (404 EMISSAO_NAO_ENCONTRADA, 500 XML_HASH_DIVERGENTE).
    */

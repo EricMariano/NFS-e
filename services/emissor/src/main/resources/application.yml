@@ -18,8 +18,8 @@ spring:
     default-schema: emissor
   servlet:
     multipart:
-      max-file-size: 256KB
-      max-request-size: 300KB
+      max-file-size: 64KB
+      max-request-size: 100KB
 
 # Logs em JSON (ECS) no console: nível, logger, mensagem e o MDC (correlationId, idDps).
 # Nunca logar corpo de requisição: spring.mvc.log-request-details fica desligado e

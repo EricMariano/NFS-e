@@ -2,6 +2,7 @@ package br.com.nfsesaas.emissor.certificado;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -92,6 +93,50 @@ class CertificadoApiTest extends TesteBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cnpj").value(CNPJ))
                 .andExpect(jsonPath("$.senha").doesNotExist());
+    }
+
+    private UUID cadastrarValido() throws Exception {
+        var cert = CertificadosDeTeste.comCnpjNoSan(CNPJ, SENHA);
+        var r = cadastrar(cert.pkcs12(), SENHA, CNPJ);
+        assertThat(r.getResponse().getStatus()).isEqualTo(201);
+        return UUID.fromString(new ObjectMapper().readTree(r.getResponse().getContentAsString()).get("id").asText());
+    }
+
+    @Test
+    void removerSemEmissoesApagaALinha() throws Exception {
+        UUID id = cadastrarValido();
+        mvc.perform(delete("/certificados/" + id)).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/certificados/" + id).header("X-Emissor-Token", TOKEN)).andExpect(status().isNoContent());
+        assertThat(jdbc.sql("SELECT count(*) FROM certificados WHERE id = :id").param("id", id)
+                .query(Integer.class).single()).isZero();
+        assertThat(servico.abrir(id)).isEmpty();
+        mvc.perform(get("/certificados/" + id).header("X-Emissor-Token", TOKEN)).andExpect(status().isNotFound());
+        mvc.perform(delete("/certificados/" + id).header("X-Emissor-Token", TOKEN)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void removerComEmissoesZeraOMaterialEMantemOsMetadados() throws Exception {
+        UUID id = cadastrarValido();
+        assertThat(servico.abrir(id)).isPresent();
+        jdbc.sql("""
+                INSERT INTO emissoes (id_dps, certificado_id, cnpj_prestador, hash_requisicao, dh_emi, status)
+                VALUES (:dps, :cert, :cnpj, :hash, now(), 'PENDENTE')
+                """).param("dps", "DPS-REVOGACAO-" + id.toString().substring(0, 8)).param("cert", id)
+                .param("cnpj", CNPJ).param("hash", "a".repeat(64)).update();
+
+        mvc.perform(delete("/certificados/" + id).header("X-Emissor-Token", TOKEN)).andExpect(status().isNoContent());
+
+        var linha = jdbc.sql("""
+                SELECT cnpj, titular, revogado_em IS NOT NULL AS revogado, pkcs12_cifrado IS NULL AS sem_p12,
+                       pkcs12_nonce IS NULL AS sem_p12n, senha_cifrada IS NULL AS sem_senha, senha_nonce IS NULL AS sem_senhan
+                FROM certificados WHERE id = :id
+                """).param("id", id).query((rs, n) -> new boolean[] { rs.getBoolean("revogado"), rs.getBoolean("sem_p12"),
+                        rs.getBoolean("sem_p12n"), rs.getBoolean("sem_senha"), rs.getBoolean("sem_senhan") }).single();
+        assertThat(linha).containsExactly(true, true, true, true, true);
+        assertThat(servico.abrir(id)).isEmpty();
+        assertThat(servico.metadados(id)).isEmpty();
+        // Idempotente: repetir não é erro.
+        mvc.perform(delete("/certificados/" + id).header("X-Emissor-Token", TOKEN)).andExpect(status().isNoContent());
     }
 
     @Test

@@ -33,6 +33,8 @@ export class AuthController {
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const { token, expiraEm, ...resumo } = await this.auth.login(dto.email, dto.senha, req.ip ?? 'desconhecido');
+    // Rotação: a sessão anterior deste navegador (se houver) deixa de valer.
+    await this.auth.encerrar((req.cookies as Record<string, string> | undefined)?.[NOME_COOKIE_SESSAO]);
     gravarCookieSessao(res, token, expiraEm);
     return resumo;
   }

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { components } from '@nfse/contratos';
-import { api } from './cliente';
+import { api, CABECALHO_CORRELACAO } from './cliente';
 import { ErroHttp, MENSAGENS_NOTA, mensagemDeErro, resolver, type ErroApi } from './erros';
 import { emAndamento, type StatusNota } from '../util/statusNota';
 
@@ -80,7 +80,7 @@ export function usePreviaIbsCbs(corpo: CriarNota | null) {
 /** Baixa XML ou DANFSe com a sessão (cookie) e devolve o arquivo; erros viram ErroHttp em português. */
 export async function baixarArquivo(id: string, tipo: 'xml' | 'danfse'): Promise<{ blob: Blob; nome: string }> {
   const r = await globalThis
-    .fetch(new Request(`/api/notas/${encodeURIComponent(id)}/${tipo}`, { credentials: 'include' }))
+    .fetch(new Request(`/api/notas/${encodeURIComponent(id)}/${tipo}`, { credentials: 'include', headers: { [CABECALHO_CORRELACAO]: crypto.randomUUID() } }))
     .catch(() => undefined);
   if (!r) throw new ErroHttp(mensagemDeErro(undefined));
   if (!r.ok) {

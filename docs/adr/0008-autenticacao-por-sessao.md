@@ -12,7 +12,7 @@ O limite de tentativas de login é por e-mail + IP (5 falhas em 15 minutos, depo
 
 ## Consequences
 
-- Proteção contra CSRF vem de `SameSite=Lax` e de a API só aceitar corpo JSON; a web chama a API com `credentials: 'include'` e o CORS libera só a origem configurada em `WEB_ORIGIN`.
+- Proteção contra CSRF vem de `SameSite=Lax` e, desde a F7.2, de um middleware que recusa (403) POST/PUT/PATCH/DELETE cujo `Origin` (ou `Referer`) não esteja em `ORIGENS_PERMITIDAS` (padrão: `WEB_ORIGIN`). Requisições sem `Origin` e sem `Referer` passam: não vêm de navegador. A web chama a API com `credentials: 'include'` e o CORS libera só essas origens. O login rotaciona a sessão (token novo e o anterior do navegador é apagado) e a API limita por IP login, cadastro e envio de certificado (em memória, por processo).
 - Atrás de proxy reverso, definir `TRUST_PROXY` para o limite de login enxergar o IP real do cliente.
 - Cadastro devolve 409 para e-mail já usado (permite descobrir e-mails cadastrados); aceito por ora, rever se houver cadastro aberto na internet.
 - Sem recuperação de senha, verificação de e-mail nem papéis dentro da conta; entram quando houver necessidade.

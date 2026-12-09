@@ -18,6 +18,6 @@ export function traduzirErroEmissor(e: unknown): HttpException {
   if (e.status === 422 && e.codigo && e.codigo in MENSAGENS_CERTIFICADO) {
     return new UnprocessableEntityException({ statusCode: 422, codigo: e.codigo, message: MENSAGENS_CERTIFICADO[e.codigo], error: 'Unprocessable Entity' });
   }
-  if (e.status === 413) return new PayloadTooLargeException('O arquivo do certificado é grande demais (máximo 256 KB).');
+  if (e.status === 413) return new PayloadTooLargeException('O arquivo do certificado é grande demais (máximo 64 KB).');
   return new BadGatewayException('Serviço de certificados indisponível. Tente novamente em instantes.');
 }

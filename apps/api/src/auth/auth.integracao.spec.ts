@@ -111,6 +111,18 @@ describe('autenticação (integração)', () => {
     expect(linhas.some((l) => l.idHash === token)).toBe(false);
   });
 
+  it('login rotaciona: a sessão anterior do navegador deixa de valer e o token é novo', async (ctx) => {
+    if (!noAr) ctx.skip();
+    const email = novoEmail();
+    const cad = await cadastrar(email);
+    const antigo = paraEnvio(cookieDe(cad.headers));
+    const login = await chamar('/auth/login', { metodo: 'POST', cookie: antigo, corpo: { email, senha: SENHA } });
+    const novo = paraEnvio(cookieDe(login.headers));
+    expect(novo).not.toBe(antigo);
+    expect((await chamar('/auth/eu', { cookie: antigo })).status).toBe(401);
+    expect((await chamar('/auth/eu', { cookie: novo })).status).toBe(200);
+  });
+
   it('rota protegida sem sessão ou com cookie inválido devolve 401; rota pública abre', async (ctx) => {
     if (!noAr) ctx.skip();
     expect((await chamar('/teste/conta')).status).toBe(401);

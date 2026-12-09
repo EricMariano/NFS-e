@@ -28,6 +28,7 @@
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",
+    "helmet": "^9.0.0",
     "ioredis": "^6.1.1",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
