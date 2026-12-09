@@ -8,7 +8,8 @@ RUN pnpm install --frozen-lockfile --filter @nfse/api
 COPY apps/api apps/api
 RUN pnpm --filter @nfse/api build \
  && pnpm --filter @nfse/api deploy --legacy --prod /out \
- && cp -r apps/api/dist /out/dist
+ && cp -r apps/api/dist /out/dist \
+ && rm -rf /out/drizzle && cp -r apps/api/drizzle /out/drizzle
 
 FROM node:22-alpine
 ENV NODE_ENV=production

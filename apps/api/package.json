@@ -5,21 +5,50 @@
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",
+    "dev:worker": "nest start --watch --entryFile worker",
     "start": "node dist/main.js",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "start:worker": "node dist/worker.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "openapi:gerar": "node -r ./scripts/registrar-ts.cjs scripts/gerar-openapi.ts",
+    "db:generate": "drizzle-kit generate && node scripts/sem-schema-publico.mjs",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
+    "@nestjs/swagger": "^12.1.3",
+    "@node-rs/argon2": "^2.2.2",
+    "bullmq": "^6.7.13",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "cookie-parser": "^1.4.7",
+    "decimal.js": "^10.6.0",
+    "drizzle-orm": "^0.45.4",
+    "fast-xml-parser": "^5.12.1",
+    "helmet": "^9.0.0",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-pretty": "^13.2.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.0.15",
+    "@nestjs/testing": "^12.6.3",
+    "@swc-node/register": "^1.12.1",
+    "@swc/core": "^1.16.30",
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^26.6.11",
-    "typescript": "^6.0.3"
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^6.0.3",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
   }
 }

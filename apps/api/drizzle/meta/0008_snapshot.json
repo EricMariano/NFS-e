@@ -1,0 +1,1788 @@
+{
+  "id": "52617080-1e33-4ceb-b9e6-c33b1cfb9331",
+  "prevId": "f86d0f4a-0ae1-4ab1-9cb8-9b276bfc4acd",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.conferencias_das": {
+      "name": "conferencias_das",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prestador_id": {
+          "name": "prestador_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "competencia": {
+          "name": "competencia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aliquota_informada": {
+          "name": "aliquota_informada",
+          "type": "numeric(8, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor_das": {
+          "name": "valor_das",
+          "type": "numeric(17, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "conferencias_das_prestador_competencia_uq": {
+          "name": "conferencias_das_prestador_competencia_uq",
+          "columns": [
+            {
+              "expression": "prestador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "competencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "conferencias_das_conta_idx": {
+          "name": "conferencias_das_conta_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "conferencias_das_conta_id_contas_id_fk": {
+          "name": "conferencias_das_conta_id_contas_id_fk",
+          "tableFrom": "conferencias_das",
+          "tableTo": "contas",
+          "columnsFrom": [
+            "conta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "conferencias_das_prestador_id_prestadores_id_fk": {
+          "name": "conferencias_das_prestador_id_prestadores_id_fk",
+          "tableFrom": "conferencias_das",
+          "tableTo": "prestadores",
+          "columnsFrom": [
+            "prestador_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "conferencias_das_competencia_ck": {
+          "name": "conferencias_das_competencia_ck",
+          "value": "\"conferencias_das\".\"competencia\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+        },
+        "conferencias_das_aliquota_ck": {
+          "name": "conferencias_das_aliquota_ck",
+          "value": "\"conferencias_das\".\"aliquota_informada\" >= 0 and \"conferencias_das\".\"aliquota_informada\" <= 100"
+        },
+        "conferencias_das_valor_ck": {
+          "name": "conferencias_das_valor_ck",
+          "value": "\"conferencias_das\".\"valor_das\" is null or \"conferencias_das\".\"valor_das\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.contas": {
+      "name": "contas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criada_em": {
+          "name": "criada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.movimentos_mensais": {
+      "name": "movimentos_mensais",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prestador_id": {
+          "name": "prestador_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "competencia": {
+          "name": "competencia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "receita_bruta": {
+          "name": "receita_bruta",
+          "type": "numeric(17, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "folha": {
+          "name": "folha",
+          "type": "numeric(17, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "origem_receita": {
+          "name": "origem_receita",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manual'"
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "movimentos_prestador_competencia_uq": {
+          "name": "movimentos_prestador_competencia_uq",
+          "columns": [
+            {
+              "expression": "prestador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "competencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "movimentos_conta_idx": {
+          "name": "movimentos_conta_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "movimentos_mensais_conta_id_contas_id_fk": {
+          "name": "movimentos_mensais_conta_id_contas_id_fk",
+          "tableFrom": "movimentos_mensais",
+          "tableTo": "contas",
+          "columnsFrom": [
+            "conta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "movimentos_mensais_prestador_id_prestadores_id_fk": {
+          "name": "movimentos_mensais_prestador_id_prestadores_id_fk",
+          "tableFrom": "movimentos_mensais",
+          "tableTo": "prestadores",
+          "columnsFrom": [
+            "prestador_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "movimentos_competencia_ck": {
+          "name": "movimentos_competencia_ck",
+          "value": "\"movimentos_mensais\".\"competencia\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+        },
+        "movimentos_valores_ck": {
+          "name": "movimentos_valores_ck",
+          "value": "\"movimentos_mensais\".\"receita_bruta\" >= 0 and \"movimentos_mensais\".\"folha\" >= 0"
+        },
+        "movimentos_origem_ck": {
+          "name": "movimentos_origem_ck",
+          "value": "\"movimentos_mensais\".\"origem_receita\" in ('manual','notas')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.notas": {
+      "name": "notas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prestador_id": {
+          "name": "prestador_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tomador_id": {
+          "name": "tomador_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "servico_id": {
+          "name": "servico_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "competencia": {
+          "name": "competencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor_servico": {
+          "name": "valor_servico",
+          "type": "numeric(17, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dh_emi": {
+          "name": "dh_emi",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "serie": {
+          "name": "serie",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_dps": {
+          "name": "id_dps",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'enfileirada'"
+        },
+        "origem": {
+          "name": "origem",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'manual'"
+        },
+        "recorrencia_id": {
+          "name": "recorrencia_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recorrencia_competencia": {
+          "name": "recorrencia_competencia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fotografia": {
+          "name": "fotografia",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chave_acesso": {
+          "name": "chave_acesso",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numero_nfse": {
+          "name": "numero_nfse",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "chave_objeto": {
+          "name": "chave_objeto",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erros_sefin": {
+          "name": "erros_sefin",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ibs_cbs_oficial": {
+          "name": "ibs_cbs_oficial",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ibs_cbs_previa": {
+          "name": "ibs_cbs_previa",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "p_tot_trib_sn": {
+          "name": "p_tot_trib_sn",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "emitida_em": {
+          "name": "emitida_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "notas_id_dps_uq": {
+          "name": "notas_id_dps_uq",
+          "columns": [
+            {
+              "expression": "id_dps",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notas_prestador_serie_numero_uq": {
+          "name": "notas_prestador_serie_numero_uq",
+          "columns": [
+            {
+              "expression": "prestador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "serie",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "numero",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notas_recorrencia_competencia_uq": {
+          "name": "notas_recorrencia_competencia_uq",
+          "columns": [
+            {
+              "expression": "recorrencia_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "recorrencia_competencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"notas\".\"recorrencia_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notas_conta_criada_idx": {
+          "name": "notas_conta_criada_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "criado_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notas_conta_status_idx": {
+          "name": "notas_conta_status_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "notas_conta_prestador_competencia_idx": {
+          "name": "notas_conta_prestador_competencia_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "prestador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "competencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "notas_conta_id_contas_id_fk": {
+          "name": "notas_conta_id_contas_id_fk",
+          "tableFrom": "notas",
+          "tableTo": "contas",
+          "columnsFrom": [
+            "conta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "notas_prestador_id_prestadores_id_fk": {
+          "name": "notas_prestador_id_prestadores_id_fk",
+          "tableFrom": "notas",
+          "tableTo": "prestadores",
+          "columnsFrom": [
+            "prestador_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "notas_tomador_id_tomadores_id_fk": {
+          "name": "notas_tomador_id_tomadores_id_fk",
+          "tableFrom": "notas",
+          "tableTo": "tomadores",
+          "columnsFrom": [
+            "tomador_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "notas_servico_id_servicos_id_fk": {
+          "name": "notas_servico_id_servicos_id_fk",
+          "tableFrom": "notas",
+          "tableTo": "servicos",
+          "columnsFrom": [
+            "servico_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "notas_status_ck": {
+          "name": "notas_status_ck",
+          "value": "\"notas\".\"status\" in ('rascunho','enfileirada','processando','emitida','rejeitada','erro')"
+        },
+        "notas_origem_ck": {
+          "name": "notas_origem_ck",
+          "value": "\"notas\".\"origem\" in ('manual','recorrencia')"
+        },
+        "notas_recorrencia_ck": {
+          "name": "notas_recorrencia_ck",
+          "value": "(\"notas\".\"origem\" = 'manual' and \"notas\".\"recorrencia_id\" is null and \"notas\".\"recorrencia_competencia\" is null) or (\"notas\".\"origem\" = 'recorrencia' and \"notas\".\"recorrencia_id\" is not null and \"notas\".\"recorrencia_competencia\" is not null)"
+        },
+        "notas_valor_ck": {
+          "name": "notas_valor_ck",
+          "value": "\"notas\".\"valor_servico\" > 0"
+        },
+        "notas_serie_ck": {
+          "name": "notas_serie_ck",
+          "value": "\"notas\".\"serie\" between 0 and 49999"
+        },
+        "notas_numero_ck": {
+          "name": "notas_numero_ck",
+          "value": "\"notas\".\"numero\" between 1 and 999999999999999"
+        },
+        "notas_id_dps_ck": {
+          "name": "notas_id_dps_ck",
+          "value": "\"notas\".\"id_dps\" ~ '^DPS[0-9]{7}2[0-9A-Z]{14}[0-9]{20}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.outbox": {
+      "name": "outbox",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "chave_agregacao": {
+          "name": "chave_agregacao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "payload": {
+          "name": "payload",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "publicado_em": {
+          "name": "publicado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tentativas": {
+          "name": "tentativas",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "ultimo_erro": {
+          "name": "ultimo_erro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "outbox_tipo_chave_uq": {
+          "name": "outbox_tipo_chave_uq",
+          "columns": [
+            {
+              "expression": "tipo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "chave_agregacao",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "outbox_pendentes_idx": {
+          "name": "outbox_pendentes_idx",
+          "columns": [
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"outbox\".\"publicado_em\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.prestadores": {
+      "name": "prestadores",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cnpj": {
+          "name": "cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "razao_social": {
+          "name": "razao_social",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome_fantasia": {
+          "name": "nome_fantasia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "codigo_municipio": {
+          "name": "codigo_municipio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inscricao_municipal": {
+          "name": "inscricao_municipal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "op_simp_nac": {
+          "name": "op_simp_nac",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 3
+        },
+        "reg_ap_trib_sn": {
+          "name": "reg_ap_trib_sn",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "anexo_padrao": {
+          "name": "anexo_padrao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "atividade_sn_padrao": {
+          "name": "atividade_sn_padrao",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "serie_dps": {
+          "name": "serie_dps",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "data_inicio_atividade": {
+          "name": "data_inicio_atividade",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "data_opcao_simples": {
+          "name": "data_opcao_simples",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "certificado_id": {
+          "name": "certificado_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "certificado_titular": {
+          "name": "certificado_titular",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "certificado_valido_ate": {
+          "name": "certificado_valido_ate",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "prestadores_conta_cnpj_uq": {
+          "name": "prestadores_conta_cnpj_uq",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cnpj",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "prestadores_conta_id_contas_id_fk": {
+          "name": "prestadores_conta_id_contas_id_fk",
+          "tableFrom": "prestadores",
+          "tableTo": "contas",
+          "columnsFrom": [
+            "conta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "prestadores_op_simp_nac_ck": {
+          "name": "prestadores_op_simp_nac_ck",
+          "value": "\"prestadores\".\"op_simp_nac\" = 3"
+        },
+        "prestadores_reg_ap_trib_sn_ck": {
+          "name": "prestadores_reg_ap_trib_sn_ck",
+          "value": "\"prestadores\".\"reg_ap_trib_sn\" between 1 and 3"
+        },
+        "prestadores_serie_dps_ck": {
+          "name": "prestadores_serie_dps_ck",
+          "value": "\"prestadores\".\"serie_dps\" between 1 and 49999"
+        },
+        "prestadores_anexo_ck": {
+          "name": "prestadores_anexo_ck",
+          "value": "\"prestadores\".\"anexo_padrao\" in ('I','II','III','IV','V')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.series_dps": {
+      "name": "series_dps",
+      "schema": "",
+      "columns": {
+        "cnpj": {
+          "name": "cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "serie": {
+          "name": "serie",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "proximo_numero": {
+          "name": "proximo_numero",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "series_dps_cnpj_serie_pk": {
+          "name": "series_dps_cnpj_serie_pk",
+          "columns": [
+            "cnpj",
+            "serie"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "series_dps_cnpj_ck": {
+          "name": "series_dps_cnpj_ck",
+          "value": "\"series_dps\".\"cnpj\" ~ '^[0-9A-Z]{14}$'"
+        },
+        "series_dps_serie_ck": {
+          "name": "series_dps_serie_ck",
+          "value": "\"series_dps\".\"serie\" between 0 and 49999"
+        },
+        "series_dps_proximo_ck": {
+          "name": "series_dps_proximo_ck",
+          "value": "\"series_dps\".\"proximo_numero\" between 1 and 1000000000000000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.servicos": {
+      "name": "servicos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prestador_id": {
+          "name": "prestador_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descricao": {
+          "name": "descricao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nbs": {
+          "name": "nbs",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "c_trib_nac": {
+          "name": "c_trib_nac",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cst": {
+          "name": "cst",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "c_class_trib": {
+          "name": "c_class_trib",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "c_ind_op": {
+          "name": "c_ind_op",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ind_final": {
+          "name": "ind_final",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "c_ativ_sn": {
+          "name": "c_ativ_sn",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "trib_issqn": {
+          "name": "trib_issqn",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "confirmado_em": {
+          "name": "confirmado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "servicos_conta_prestador_idx": {
+          "name": "servicos_conta_prestador_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "prestador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "servicos_conta_id_contas_id_fk": {
+          "name": "servicos_conta_id_contas_id_fk",
+          "tableFrom": "servicos",
+          "tableTo": "contas",
+          "columnsFrom": [
+            "conta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "servicos_prestador_id_prestadores_id_fk": {
+          "name": "servicos_prestador_id_prestadores_id_fk",
+          "tableFrom": "servicos",
+          "tableTo": "prestadores",
+          "columnsFrom": [
+            "prestador_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "servicos_nbs_ck": {
+          "name": "servicos_nbs_ck",
+          "value": "\"servicos\".\"nbs\" ~ '^[0-9]{9}$'"
+        },
+        "servicos_c_trib_nac_ck": {
+          "name": "servicos_c_trib_nac_ck",
+          "value": "\"servicos\".\"c_trib_nac\" ~ '^[0-9]{6}$'"
+        },
+        "servicos_cst_ck": {
+          "name": "servicos_cst_ck",
+          "value": "\"servicos\".\"cst\" ~ '^[0-9]{3}$'"
+        },
+        "servicos_c_class_trib_ck": {
+          "name": "servicos_c_class_trib_ck",
+          "value": "\"servicos\".\"c_class_trib\" ~ '^[0-9]{6}$' and left(\"servicos\".\"c_class_trib\", 3) = \"servicos\".\"cst\""
+        },
+        "servicos_c_ind_op_ck": {
+          "name": "servicos_c_ind_op_ck",
+          "value": "\"servicos\".\"c_ind_op\" is null or \"servicos\".\"c_ind_op\" ~ '^[0-9]{6}$'"
+        },
+        "servicos_ind_final_ck": {
+          "name": "servicos_ind_final_ck",
+          "value": "\"servicos\".\"ind_final\" in (0,1)"
+        },
+        "servicos_trib_issqn_ck": {
+          "name": "servicos_trib_issqn_ck",
+          "value": "\"servicos\".\"trib_issqn\" between 1 and 4"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.sessoes": {
+      "name": "sessoes",
+      "schema": "",
+      "columns": {
+        "id_hash": {
+          "name": "id_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "usuario_id": {
+          "name": "usuario_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criada_em": {
+          "name": "criada_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "ultimo_uso_em": {
+          "name": "ultimo_uso_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expira_em": {
+          "name": "expira_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "sessoes_usuario_idx": {
+          "name": "sessoes_usuario_idx",
+          "columns": [
+            {
+              "expression": "usuario_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sessoes_expira_idx": {
+          "name": "sessoes_expira_idx",
+          "columns": [
+            {
+              "expression": "expira_em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sessoes_usuario_id_usuarios_id_fk": {
+          "name": "sessoes_usuario_id_usuarios_id_fk",
+          "tableFrom": "sessoes",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "sessoes_conta_id_contas_id_fk": {
+          "name": "sessoes_conta_id_contas_id_fk",
+          "tableFrom": "sessoes",
+          "tableTo": "contas",
+          "columnsFrom": [
+            "conta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tentativas_login": {
+      "name": "tentativas_login",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "chave": {
+          "name": "chave",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "em": {
+          "name": "em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "tentativas_login_chave_idx": {
+          "name": "tentativas_login_chave_idx",
+          "columns": [
+            {
+              "expression": "chave",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "em",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tomadores": {
+      "name": "tomadores",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cnpj": {
+          "name": "cnpj",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cpf": {
+          "name": "cpf",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nif": {
+          "name": "nif",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "c_nao_nif": {
+          "name": "c_nao_nif",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nome": {
+          "name": "nome",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefone": {
+          "name": "telefone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "logradouro": {
+          "name": "logradouro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "complemento": {
+          "name": "complemento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bairro": {
+          "name": "bairro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "municipio": {
+          "name": "municipio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cep": {
+          "name": "cep",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pais": {
+          "name": "pais",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "codigo_postal": {
+          "name": "codigo_postal",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cidade": {
+          "name": "cidade",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado_provincia": {
+          "name": "estado_provincia",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizado_em": {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "tomadores_conta_idx": {
+          "name": "tomadores_conta_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "nome",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tomadores_conta_cnpj_uq": {
+          "name": "tomadores_conta_cnpj_uq",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cnpj",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"tomadores\".\"cnpj\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tomadores_conta_cpf_uq": {
+          "name": "tomadores_conta_cpf_uq",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "cpf",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"tomadores\".\"cpf\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "tomadores_conta_id_contas_id_fk": {
+          "name": "tomadores_conta_id_contas_id_fk",
+          "tableFrom": "tomadores",
+          "tableTo": "contas",
+          "columnsFrom": [
+            "conta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "tomadores_tipo_ck": {
+          "name": "tomadores_tipo_ck",
+          "value": "\"tomadores\".\"tipo\" in ('pj','pf','exterior')"
+        },
+        "tomadores_identificacao_ck": {
+          "name": "tomadores_identificacao_ck",
+          "value": "(\"tomadores\".\"tipo\" = 'pj' and \"tomadores\".\"cnpj\" ~ '^[0-9A-Z]{14}$' and \"tomadores\".\"cpf\" is null and \"tomadores\".\"nif\" is null and \"tomadores\".\"c_nao_nif\" is null)\n        or (\"tomadores\".\"tipo\" = 'pf' and \"tomadores\".\"cpf\" ~ '^[0-9]{11}$' and \"tomadores\".\"cnpj\" is null and \"tomadores\".\"nif\" is null and \"tomadores\".\"c_nao_nif\" is null)\n        or (\"tomadores\".\"tipo\" = 'exterior' and \"tomadores\".\"cnpj\" is null and \"tomadores\".\"cpf\" is null and ((\"tomadores\".\"nif\" is not null and \"tomadores\".\"c_nao_nif\" is null) or (\"tomadores\".\"nif\" is null and \"tomadores\".\"c_nao_nif\" in (1,2))))"
+        },
+        "tomadores_nif_ck": {
+          "name": "tomadores_nif_ck",
+          "value": "\"tomadores\".\"nif\" is null or length(\"tomadores\".\"nif\") between 1 and 40"
+        },
+        "tomadores_municipio_cep_ck": {
+          "name": "tomadores_municipio_cep_ck",
+          "value": "(\"tomadores\".\"municipio\" is null and \"tomadores\".\"cep\" is null) or (\"tomadores\".\"municipio\" ~ '^[0-9]{7}$' and \"tomadores\".\"cep\" ~ '^[0-9]{8}$')"
+        },
+        "tomadores_pais_ck": {
+          "name": "tomadores_pais_ck",
+          "value": "\"tomadores\".\"pais\" is null or (\"tomadores\".\"pais\" ~ '^[A-Z]{2}$' and \"tomadores\".\"pais\" <> 'BR')"
+        },
+        "tomadores_endereco_exclusivo_ck": {
+          "name": "tomadores_endereco_exclusivo_ck",
+          "value": "\"tomadores\".\"municipio\" is null or \"tomadores\".\"pais\" is null"
+        },
+        "tomadores_telefone_ck": {
+          "name": "tomadores_telefone_ck",
+          "value": "\"tomadores\".\"telefone\" is null or \"tomadores\".\"telefone\" ~ '^[0-9]{6,20}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.usuarios": {
+      "name": "usuarios",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "conta_id": {
+          "name": "conta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "senha_hash": {
+          "name": "senha_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "criado_em": {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "usuarios_email_uq": {
+          "name": "usuarios_email_uq",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "usuarios_conta_idx": {
+          "name": "usuarios_conta_idx",
+          "columns": [
+            {
+              "expression": "conta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "usuarios_conta_id_contas_id_fk": {
+          "name": "usuarios_conta_id_contas_id_fk",
+          "tableFrom": "usuarios",
+          "tableTo": "contas",
+          "columnsFrom": [
+            "conta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -76,12 +76,32 @@ services:
     image: nfse/danfse:dev
     ports: ["8083:8080"]
 
+  # Chave mestra e token abaixo são só de desenvolvimento (ADR 0009).
   emissor:
     build: { context: ./services/emissor }
     image: nfse/emissor:dev
     environment:
       EMISSOR_AMBIENTE: producao-restrita
+      EMISSOR_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-nfse}
+      EMISSOR_DB_USER: ${POSTGRES_USER:-nfse}
+      EMISSOR_DB_PASSWORD: ${POSTGRES_PASSWORD:-nfse}
+      EMISSOR_CHAVE_MESTRA: ${EMISSOR_CHAVE_MESTRA:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      EMISSOR_TOKEN: ${EMISSOR_TOKEN:-token-emissor-dev}
+      EMISSOR_S3_ENDPOINT: http://s3:7070
+      EMISSOR_S3_BUCKET_XML: ${S3_BUCKET_XML:-nfse-xml-dev}
+      EMISSOR_S3_ACCESS_KEY: ${S3_ACCESS_KEY:-nfse-dev}
+      EMISSOR_S3_SECRET_KEY: ${S3_SECRET_KEY:-nfse-dev-segredo}
+      EMISSOR_S3_LOCK_MODO: GOVERNANCE
+      EMISSOR_S3_RETENCAO_DIAS: "1"
+      # Sefin Nacional e assinatura (docs/runbook-producao-restrita.md). Padrões iguais aos do application.yml:
+      # variável vazia quebraria o Spring (o yml só cai no padrão se ela não existir), por isso o padrão fica explícito aqui.
+      EMISSOR_SEFIN_URL: ${EMISSOR_SEFIN_URL:-}
+      EMISSOR_SEFIN_ID_DPS_FORMATO: ${EMISSOR_SEFIN_ID_DPS_FORMATO:-auto}
+      EMISSOR_ASSINATURA_ALGORITMO: ${EMISSOR_ASSINATURA_ALGORITMO:-rsa-sha1}
     ports: ["8090:8090"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      s3-init: { condition: service_completed_successfully }
 
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }
@@ -89,12 +109,43 @@ services:
     environment:
       PORT: "3000"
       WEB_ORIGIN: http://localhost:5180
+      ORIGENS_PERMITIDAS: http://localhost:5180 # CSRF: origens da SPA aceitas em POST/PATCH/DELETE
+      TRUST_PROXY: "1" # atrás do nginx da web: req.ip é o IP real (limites de login e cadastro)
+      DB_MIGRAR_NO_INICIO: "true"
+      COOKIE_SECURE: "false" # dev em http; em produção o cookie é Secure
+      DATABASE_URL: postgres://${POSTGRES_USER:-nfse}:${POSTGRES_PASSWORD:-nfse}@postgres:5432/${POSTGRES_DB:-nfse}
       CALCULADORA_SIMPLES_URL: http://calculadora-simples:8082/api
       CALCULADORA_REGULAR_URL: http://calculadora-regular:8080/api
+      EMISSOR_URL: http://emissor:8090/api
+      DANFSE_URL: http://danfse:8080
+      EMISSOR_TOKEN: ${EMISSOR_TOKEN:-token-emissor-dev}
     ports: ["3000:3000"]
     depends_on:
+      postgres: { condition: service_healthy }
       calculadora-simples: { condition: service_healthy }
       calculadora-regular: { condition: service_healthy }
+      emissor: { condition: service_started }
+    profiles: [apps]
+
+  # Mesma imagem da API, outro comando: publica o outbox e consome a fila `emissao` (ADR 0004).
+  # Não abre porta; a API HTTP não processa jobs.
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: nfse/api:dev
+    command: ["node", "dist/worker.js"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-nfse}:${POSTGRES_PASSWORD:-nfse}@postgres:5432/${POSTGRES_DB:-nfse}
+      REDIS_URL: redis://redis:6379
+      CALCULADORA_SIMPLES_URL: http://calculadora-simples:8082/api
+      EMISSOR_URL: http://emissor:8090/api
+      DANFSE_URL: http://danfse:8080
+      EMISSOR_TOKEN: ${EMISSOR_TOKEN:-token-emissor-dev}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      calculadora-simples: { condition: service_healthy }
+      emissor: { condition: service_started }
+    stop_grace_period: 30s
     profiles: [apps]
 
   web:

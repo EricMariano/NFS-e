@@ -1,0 +1,22 @@
+{
+  "name": "@nfse/contratos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contrato OpenAPI da API e tipos TypeScript gerados a partir dele.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "gerar": "openapi-typescript openapi.json -o src/schema.d.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

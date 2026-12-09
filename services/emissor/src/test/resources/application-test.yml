@@ -1,0 +1,19 @@
+# Perfil de testes. O schema do banco é definido por execução em TesteBase.
+spring:
+  datasource:
+    url: ${EMISSOR_TEST_DB_URL:jdbc:postgresql://postgres:5432/nfse}
+    username: ${EMISSOR_TEST_DB_USER:nfse}
+    password: ${EMISSOR_TEST_DB_PASSWORD:nfse}
+
+emissor:
+  # Chave e token só de teste (32 bytes em Base64).
+  chave-mestra: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+  chave-versao: 1
+  token: token-de-teste
+  # S3 local (Versity do compose); o bucket de teste é criado por S3Teste com Object Lock.
+  s3:
+    endpoint: ${EMISSOR_TEST_S3_ENDPOINT:http://s3:7070}
+    access-key: nfse-dev
+    secret-key: nfse-dev-segredo
+    lock-modo: GOVERNANCE
+    retencao-dias: 1

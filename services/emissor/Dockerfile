@@ -4,7 +4,8 @@ WORKDIR /src
 COPY pom.xml ./
 RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
 COPY src src
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q package && cp target/emissor.jar /app.jar
+# Testes rodam no CI e com o Postgres do compose; o build da imagem não tem banco.
+RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package && cp target/emissor.jar /app.jar
 
 FROM eclipse-temurin:25-jre
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/* \

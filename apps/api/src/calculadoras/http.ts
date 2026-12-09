@@ -9,6 +9,8 @@ export class ErroServicoExterno extends Error {
   }
 }
 
+import { cabecalhosCorrelacao } from '../log/contexto.js';
+
 export async function chamarJson<T>(
   servico: string,
   url: string,
@@ -17,7 +19,7 @@ export async function chamarJson<T>(
   const { timeoutMs = 10_000, ...resto } = init;
   const resposta = await fetch(url, {
     ...resto,
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...resto.headers },
+    headers: { ...cabecalhosCorrelacao(), 'Content-Type': 'application/json', Accept: 'application/json', ...resto.headers },
     signal: AbortSignal.timeout(timeoutMs),
   });
   const texto = await resposta.text();

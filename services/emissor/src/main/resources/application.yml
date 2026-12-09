@@ -4,6 +4,30 @@ spring:
   threads:
     virtual:
       enabled: true
+  mvc:
+    log-request-details: false
+  datasource:
+    url: ${EMISSOR_DB_URL:jdbc:postgresql://localhost:5433/nfse}
+    username: ${EMISSOR_DB_USER:nfse}
+    password: ${EMISSOR_DB_PASSWORD:nfse}
+    hikari:
+      schema: emissor
+  flyway:
+    # Schema próprio do emissor; a API (schema public) nunca o acessa (ADR 0007).
+    schemas: emissor
+    default-schema: emissor
+  servlet:
+    multipart:
+      max-file-size: 64KB
+      max-request-size: 100KB
+
+# Logs em JSON (ECS) no console: nível, logger, mensagem e o MDC (correlationId, idDps).
+# Nunca logar corpo de requisição: spring.mvc.log-request-details fica desligado e
+# LimiteLogTerceiros impede DEBUG/TRACE de bibliotecas, mesmo se ligado por variável de ambiente.
+logging:
+  structured:
+    format:
+      console: ecs
 
 server:
   port: 8090
@@ -22,3 +46,45 @@ management:
 emissor:
   # Só "producao-restrita" é aceito em desenvolvimento e testes (CLAUDE.md).
   ambiente: ${EMISSOR_AMBIENTE:producao-restrita}
+  # Vai em infDPS/verAplic (1 a 20 caracteres).
+  versao-aplicacao: ${EMISSOR_VERSAO_APLICACAO:emissor-0.1.0}
+  # Chave mestra AES-256 em Base64 (32 bytes). Obrigatória; sem valor padrão.
+  chave-mestra: ${EMISSOR_CHAVE_MESTRA:}
+  # Versão da chave mestra, gravada em cada certificado para permitir rotação (ADR 0009).
+  chave-versao: ${EMISSOR_CHAVE_VERSAO:1}
+  # Token compartilhado com a API, enviado no header X-Emissor-Token. Obrigatório.
+  token: ${EMISSOR_TOKEN:}
+  # Só com "sim" o emissor aceita EMISSOR_AMBIENTE=producao (senão falha no startup).
+  confirma-producao: ${EMISSOR_CONFIRMA_PRODUCAO:}
+  sefin:
+    # Base da API da Sefin Nacional. Vazio em produção-restrita = default
+    # https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional, NÃO CONFIRMADO
+    # (terceiros usam .../SefinNacional sem "/API"). Em produção é obrigatória.
+    url: ${EMISSOR_SEFIN_URL:}
+    # Só para testes: permite URL sem "restrita" no host em produção-restrita.
+    permite-url-livre: ${EMISSOR_SEFIN_PERMITE_URL_LIVRE:false}
+    connect-timeout: ${EMISSOR_SEFIN_CONNECT_TIMEOUT:10s}
+    request-timeout: ${EMISSOR_SEFIN_REQUEST_TIMEOUT:60s}
+    # Truststore extra (PKCS12/JKS), somado ao cacerts do JDK. Normalmente vazio: a Sefin usa cadeia pública.
+    truststore-extra: ${EMISSOR_SEFIN_TRUSTSTORE:}
+    truststore-senha: ${EMISSOR_SEFIN_TRUSTSTORE_SENHA:}
+    # Formato do {id} em /dps/{id}: sem-prefixo (42 dígitos), com-prefixo ("DPS"+42) ou auto (tenta os dois). Não confirmado.
+    id-dps-formato: ${EMISSOR_SEFIN_ID_DPS_FORMATO:auto}
+  # Algoritmo da assinatura XMLDSig: rsa-sha1 (padrão, como no manual da Sefin) ou rsa-sha256.
+  assinatura:
+    algoritmo: ${EMISSOR_ASSINATURA_ALGORITMO:rsa-sha1}
+  # XML das NFS-e no bucket S3 com Object Lock (ADR 0006). O emissor grava e lê; não apaga.
+  s3:
+    # Vazio = AWS. Local: Versity do compose (http://s3:7070).
+    endpoint: ${EMISSOR_S3_ENDPOINT:}
+    regiao: ${EMISSOR_S3_REGIAO:us-east-1}
+    bucket-xml: ${EMISSOR_S3_BUCKET_XML:}
+    # Vazias = cadeia padrão da AWS (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY).
+    access-key: ${EMISSOR_S3_ACCESS_KEY:}
+    secret-key: ${EMISSOR_S3_SECRET_KEY:}
+    # GOVERNANCE + 1 dia em dev e produção restrita; COMPLIANCE + 2192 dias (6 anos) só em produção.
+    lock-modo: ${EMISSOR_S3_LOCK_MODO:GOVERNANCE}
+    retencao-dias: ${EMISSOR_S3_RETENCAO_DIAS:1}
+  emissao:
+    # Prazo em que uma tentativa ENVIANDO é considerada viva; depois dele outra chamada assume.
+    lease: ${EMISSOR_EMISSAO_LEASE:90s}

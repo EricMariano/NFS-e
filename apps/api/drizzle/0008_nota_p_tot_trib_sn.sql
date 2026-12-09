@@ -1,0 +1,1 @@
+ALTER TABLE "notas" ADD COLUMN "p_tot_trib_sn" numeric(5, 2);
