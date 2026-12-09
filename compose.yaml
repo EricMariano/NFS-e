@@ -89,10 +89,12 @@ services:
     environment:
       PORT: "3000"
       WEB_ORIGIN: http://localhost:5180
+      DATABASE_URL: postgres://${POSTGRES_USER:-nfse}:${POSTGRES_PASSWORD:-nfse}@postgres:5432/${POSTGRES_DB:-nfse}
       CALCULADORA_SIMPLES_URL: http://calculadora-simples:8082/api
       CALCULADORA_REGULAR_URL: http://calculadora-regular:8080/api
     ports: ["3000:3000"]
     depends_on:
+      postgres: { condition: service_healthy }
       calculadora-simples: { condition: service_healthy }
       calculadora-regular: { condition: service_healthy }
     profiles: [apps]
