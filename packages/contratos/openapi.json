@@ -1559,6 +1559,164 @@
           "notas"
         ]
       }
+    },
+    "/notas/{id}/xml": {
+      "get": {
+        "description": "Só para nota `emitida`. O emissor confere o SHA-256 gravado antes de devolver o XML. Nome do arquivo: `<chaveAcesso>.xml`.",
+        "operationId": "NotasController_xml",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "XML da NFS-e (Content-Disposition: attachment).",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nota inexistente ou de outra conta; ou, com `codigo` XML_NAO_ENCONTRADO, XML ausente no emissor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`codigo` NOTA_NAO_EMITIDA: a nota ainda não tem NFS-e.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`codigo` XML_INTEGRIDADE: o hash do XML guardado não confere.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`codigo` EMISSOR_INDISPONIVEL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Baixa o XML da NFS-e emitida.",
+        "tags": [
+          "notas"
+        ]
+      }
+    },
+    "/notas/{id}/danfse": {
+      "get": {
+        "description": "Só para nota `emitida`. Gera o PDF a cada pedido a partir do XML conferido, sem cache. Nome do arquivo: `<chaveAcesso>.pdf`.",
+        "operationId": "NotasController_danfse",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DANFSe em PDF (Content-Disposition: attachment).",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nota inexistente ou de outra conta; ou, com `codigo` XML_NAO_ENCONTRADO, XML ausente no emissor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`codigo` NOTA_NAO_EMITIDA: a nota ainda não tem NFS-e.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`codigo` XML_INTEGRIDADE: o hash do XML guardado não confere.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`codigo` EMISSOR_INDISPONIVEL ou DANFSE_INDISPONIVEL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Baixa o DANFSe (PDF) da NFS-e emitida.",
+        "tags": [
+          "notas"
+        ]
+      }
     }
   },
   "info": {

@@ -1,18 +1,22 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, StreamableFile } from '@nestjs/common';
 import {
-  ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnprocessableEntityResponse,
+  ApiBadGatewayResponse, ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiInternalServerErrorResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import { ContaId } from '../auth/sessao.js';
 import { ErroApiDto } from '../comum/erro.dto.js';
 import { ApiParamId } from '../comum/param.js';
 import { CriarNotaDto, ListarNotasQuery, NotaDetalheDto, NotaIdParams, PaginaNotasDto } from './dto.js';
+import { DocumentosNotaService } from './documentos.service.js';
 import { NotasService } from './notas.service.js';
 
 @ApiTags('notas')
 @ApiCookieAuth('sessao')
 @Controller('notas')
 export class NotasController {
-  constructor(private readonly servico: NotasService) {}
+  constructor(
+    private readonly servico: NotasService,
+    private readonly documentos: DocumentosNotaService,
+  ) {}
 
   @ApiOperation({
     summary: 'Cria uma nota e a enfileira para emissão.',
@@ -48,5 +52,43 @@ export class NotasController {
   @Get(':id')
   obter(@ContaId() contaId: string, @Param() { id }: NotaIdParams) {
     return this.servico.obter(contaId, id);
+  }
+
+  @ApiOperation({
+    summary: 'Baixa o XML da NFS-e emitida.',
+    description: 'Só para nota `emitida`. O emissor confere o SHA-256 gravado antes de devolver o XML. Nome do arquivo: `<chaveAcesso>.xml`.',
+  })
+  @ApiOkResponse({
+    description: 'XML da NFS-e (Content-Disposition: attachment).',
+    content: { 'application/xml': { schema: { type: 'string', format: 'binary' } } },
+  })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Nota inexistente ou de outra conta; ou, com `codigo` XML_NAO_ENCONTRADO, XML ausente no emissor.' })
+  @ApiConflictResponse({ type: ErroApiDto, description: '`codigo` NOTA_NAO_EMITIDA: a nota ainda não tem NFS-e.' })
+  @ApiInternalServerErrorResponse({ type: ErroApiDto, description: '`codigo` XML_INTEGRIDADE: o hash do XML guardado não confere.' })
+  @ApiBadGatewayResponse({ type: ErroApiDto, description: '`codigo` EMISSOR_INDISPONIVEL.' })
+  @ApiParamId()
+  @Get(':id/xml')
+  async xml(@ContaId() contaId: string, @Param() { id }: NotaIdParams) {
+    const a = await this.documentos.xml(contaId, id);
+    return new StreamableFile(a.conteudo, { type: 'application/xml', disposition: `attachment; filename="${a.nome}"` });
+  }
+
+  @ApiOperation({
+    summary: 'Baixa o DANFSe (PDF) da NFS-e emitida.',
+    description: 'Só para nota `emitida`. Gera o PDF a cada pedido a partir do XML conferido, sem cache. Nome do arquivo: `<chaveAcesso>.pdf`.',
+  })
+  @ApiOkResponse({
+    description: 'DANFSe em PDF (Content-Disposition: attachment).',
+    content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } },
+  })
+  @ApiNotFoundResponse({ type: ErroApiDto, description: 'Nota inexistente ou de outra conta; ou, com `codigo` XML_NAO_ENCONTRADO, XML ausente no emissor.' })
+  @ApiConflictResponse({ type: ErroApiDto, description: '`codigo` NOTA_NAO_EMITIDA: a nota ainda não tem NFS-e.' })
+  @ApiInternalServerErrorResponse({ type: ErroApiDto, description: '`codigo` XML_INTEGRIDADE: o hash do XML guardado não confere.' })
+  @ApiBadGatewayResponse({ type: ErroApiDto, description: '`codigo` EMISSOR_INDISPONIVEL ou DANFSE_INDISPONIVEL.' })
+  @ApiParamId()
+  @Get(':id/danfse')
+  async danfse(@ContaId() contaId: string, @Param() { id }: NotaIdParams) {
+    const a = await this.documentos.pdf(contaId, id);
+    return new StreamableFile(a.conteudo, { type: 'application/pdf', disposition: `attachment; filename="${a.nome}"` });
   }
 }

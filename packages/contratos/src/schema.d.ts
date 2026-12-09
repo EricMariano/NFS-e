@@ -392,6 +392,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notas/{id}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Baixa o XML da NFS-e emitida.
+         * @description Só para nota `emitida`. O emissor confere o SHA-256 gravado antes de devolver o XML. Nome do arquivo: `<chaveAcesso>.xml`.
+         */
+        get: operations["NotasController_xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notas/{id}/danfse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Baixa o DANFSe (PDF) da NFS-e emitida.
+         * @description Só para nota `emitida`. Gera o PDF a cada pedido a partir do XML conferido, sem cache. Nome do arquivo: `<chaveAcesso>.pdf`.
+         */
+        get: operations["NotasController_danfse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2277,6 +2317,122 @@ export interface operations {
             };
             /** @description Não existe ou é de outra conta. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    NotasController_xml: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description XML da NFS-e (Content-Disposition: attachment). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            /** @description Nota inexistente ou de outra conta; ou, com `codigo` XML_NAO_ENCONTRADO, XML ausente no emissor. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description `codigo` NOTA_NAO_EMITIDA: a nota ainda não tem NFS-e. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description `codigo` XML_INTEGRIDADE: o hash do XML guardado não confere. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description `codigo` EMISSOR_INDISPONIVEL. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    NotasController_danfse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description DANFSe em PDF (Content-Disposition: attachment). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Nota inexistente ou de outra conta; ou, com `codigo` XML_NAO_ENCONTRADO, XML ausente no emissor. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description `codigo` NOTA_NAO_EMITIDA: a nota ainda não tem NFS-e. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description `codigo` XML_INTEGRIDADE: o hash do XML guardado não confere. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description `codigo` EMISSOR_INDISPONIVEL ou DANFSE_INDISPONIVEL. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

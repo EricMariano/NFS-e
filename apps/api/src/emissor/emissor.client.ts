@@ -71,4 +71,29 @@ export class EmissorClient {
     }
     return m as CertificadoMetadados;
   }
+
+  /**
+   * XML da NFS-e emitida (`GET /emissoes/{idDps}/xml`): o emissor lê do S3 e confere o SHA-256.
+   * Erros viram `ErroEmissor` com status e código fixo (404 EMISSAO_NAO_ENCONTRADA, 500 XML_HASH_DIVERGENTE).
+   */
+  async obterXml(idDps: string, timeoutMs = 15_000): Promise<Buffer> {
+    let resposta: Response;
+    try {
+      resposta = await fetch(`${this.baseUrl}/emissoes/${encodeURIComponent(idDps)}/xml`, {
+        headers: { 'X-Emissor-Token': this.token, Accept: 'application/xml' },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (resposta.ok) return Buffer.from(await resposta.arrayBuffer());
+    } catch {
+      throw new ErroEmissor(null, null);
+    }
+    let codigo: string | null = null;
+    try {
+      const c = ((await resposta.json()) as { codigo?: unknown } | null)?.codigo;
+      if (typeof c === 'string' && /^[A-Z_]{1,60}$/.test(c)) codigo = c;
+    } catch {
+      /* corpo não é JSON */
+    }
+    throw new ErroEmissor(resposta.status, codigo);
+  }
 }
