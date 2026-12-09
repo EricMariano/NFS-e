@@ -10,6 +10,7 @@
     "typecheck": "pnpm -r typecheck",
     "infra:up": "docker compose up -d --build",
     "infra:down": "docker compose down",
-    "exemplo:nfse": "./scripts/exemplo-nfse-simples.sh"
+    "exemplo:nfse": "./scripts/exemplo-nfse-simples.sh",
+    "test": "pnpm -r test"
   }
 }
