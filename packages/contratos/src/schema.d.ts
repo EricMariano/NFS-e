@@ -180,6 +180,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/servicos/apoio/classificacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista as classificações tributárias (cClassTrib + CST) aplicáveis à NFS-e.
+         * @description Vem da calculadora do regime regular, em cache por algumas horas. Com `nbs`, só as aplicáveis àquele NBS.
+         */
+        get: operations["ServicosApoioController_classificacoesDisponiveis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/servicos/apoio/nbs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista NBS (código e descrição), com busca por texto.
+         * @description Com `cClassTrib`, só os NBS aplicáveis àquela classificação. Máximo de 500 itens por resposta.
+         */
+        get: operations["ServicosApoioController_nbs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/servicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os serviços da conta (filtro opcional por Prestador). */
+        get: operations["ServicosController_listar"];
+        put?: never;
+        /** Cadastra um serviço de um Prestador da conta (nasce sem confirmação). */
+        post: operations["ServicosController_criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/servicos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalha um serviço. */
+        get: operations["ServicosController_obter"];
+        put?: never;
+        post?: never;
+        /** Remove o serviço. */
+        delete: operations["ServicosController_remover"];
+        options?: never;
+        head?: never;
+        /**
+         * Atualiza o serviço.
+         * @description Alterar NBS, cTribNac, cClassTrib, CST, cIndOp, cAtivSN ou tribISSQN zera `confirmadoEm`.
+         */
+        patch: operations["ServicosController_atualizar"];
+        trace?: never;
+    };
+    "/servicos/{id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** O usuário confirma a classificação atual; só serviço confirmado pode emitir nota. */
+        post: operations["ServicosController_confirmar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -538,6 +635,148 @@ export interface components {
              * @description PKCS#12 (.pfx/.p12) do certificado A1, até 256 KB.
              */
             arquivo: string;
+        };
+        ClassificacaoOpcaoDto: {
+            cClassTrib: string;
+            /** @description Três primeiros dígitos do cClassTrib. */
+            cst: string;
+            descricao: string;
+            /** @description Tratamento tributário, ex.: Tributação integral. */
+            tratamento: string;
+            /** @description Decimal em texto, em %. */
+            percentualReducaoCbs: string;
+            percentualReducaoIbsUf: string;
+            percentualReducaoIbsMun: string;
+            exigeGrupoDesoneracao: boolean;
+        };
+        NbsOpcaoDto: {
+            /** @example 115022000 */
+            codigo: string;
+            descricao: string;
+        };
+        CriarServicoDto: {
+            /**
+             * Format: uuid
+             * @description Prestador da conta que presta o serviço.
+             */
+            prestadorId: string;
+            /** @description Descrição do serviço (xDescServ da DPS). */
+            descricao: string;
+            /**
+             * @description NBS, 9 dígitos (cNBS).
+             * @example 115022000
+             */
+            nbs: string;
+            /**
+             * @description Código de tributação nacional (LC 116), 6 dígitos (cTribNac).
+             * @example 010101
+             */
+            cTribNac: string;
+            /**
+             * @description Classificação tributária de IBS/CBS, 6 dígitos; precisa existir na lista da calculadora (quando disponível).
+             * @example 000001
+             */
+            cClassTrib: string;
+            /**
+             * @description CST, 3 dígitos; igual aos 3 primeiros dígitos do cClassTrib.
+             * @example 000
+             */
+            cst: string;
+            /**
+             * @description Indicador de operação (cIndOp), 6 dígitos; só quando há tributação.
+             * @example 100301
+             */
+            cIndOp?: Record<string, never> | null;
+            /**
+             * @description indFinal: 1 = uso ou consumo pessoal.
+             * @default 0
+             * @enum {number}
+             */
+            indFinal: 0 | 1;
+            /**
+             * @description cAtvSN; vazio usa a atividade padrão do Prestador.
+             * @enum {number|null}
+             */
+            cAtivSN?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 90 | null;
+            /**
+             * @description tribISSQN: 1 tributável, 2 imunidade, 3 exportação, 4 não incidência.
+             * @default 1
+             * @enum {number}
+             */
+            tribISSQN: 1 | 2 | 3 | 4;
+        };
+        ServicoDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            prestadorId: string;
+            descricao: string;
+            nbs: string;
+            cTribNac: string;
+            cClassTrib: string;
+            cst: string;
+            cIndOp: string | null;
+            /** @enum {number} */
+            indFinal: 0 | 1;
+            cAtivSN: number | null;
+            /** @enum {number} */
+            tribISSQN: 1 | 2 | 3 | 4;
+            /**
+             * Format: date-time
+             * @description Quando o usuário confirmou a classificação; null = não pode emitir.
+             */
+            confirmadoEm: string | null;
+            confirmado: boolean;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        AtualizarServicoDto: {
+            /** @description Descrição do serviço (xDescServ da DPS). */
+            descricao?: string;
+            /**
+             * @description NBS, 9 dígitos (cNBS).
+             * @example 115022000
+             */
+            nbs?: string;
+            /**
+             * @description Código de tributação nacional (LC 116), 6 dígitos (cTribNac).
+             * @example 010101
+             */
+            cTribNac?: string;
+            /**
+             * @description Classificação tributária de IBS/CBS, 6 dígitos; precisa existir na lista da calculadora (quando disponível).
+             * @example 000001
+             */
+            cClassTrib?: string;
+            /**
+             * @description CST, 3 dígitos; igual aos 3 primeiros dígitos do cClassTrib.
+             * @example 000
+             */
+            cst?: string;
+            /**
+             * @description Indicador de operação (cIndOp), 6 dígitos; só quando há tributação.
+             * @example 100301
+             */
+            cIndOp?: Record<string, never> | null;
+            /**
+             * @description indFinal: 1 = uso ou consumo pessoal.
+             * @default 0
+             * @enum {number}
+             */
+            indFinal: 0 | 1;
+            /**
+             * @description cAtvSN; vazio usa a atividade padrão do Prestador.
+             * @enum {number|null}
+             */
+            cAtivSN?: 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 90 | null;
+            /**
+             * @description tribISSQN: 1 tributável, 2 imunidade, 3 exportação, 4 não incidência.
+             * @default 1
+             * @enum {number}
+             */
+            tribISSQN: 1 | 2 | 3 | 4;
         };
     };
     responses: never;
@@ -924,6 +1163,252 @@ export interface operations {
             };
             /** @description Emissor indisponível. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ServicosApoioController_classificacoesDisponiveis: {
+        parameters: {
+            query?: {
+                /** @description Só as classificações aplicáveis a este NBS. */
+                nbs?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassificacaoOpcaoDto"][];
+                };
+            };
+            /** @description Calculadora indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ServicosApoioController_nbs: {
+        parameters: {
+            query?: {
+                /** @description Texto: prefixo do código ou parte da descrição. */
+                q?: string;
+                /** @description Só os NBS aplicáveis a este cClassTrib. */
+                cClassTrib?: string;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NbsOpcaoDto"][];
+                };
+            };
+            /** @description cClassTrib desconhecido pela calculadora. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Calculadora indisponível. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ServicosController_listar: {
+        parameters: {
+            query?: {
+                prestadorId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicoDto"][];
+                };
+            };
+        };
+    };
+    ServicosController_criar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarServicoDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicoDto"];
+                };
+            };
+            /** @description Formato inválido ou cClassTrib inexistente na lista da calculadora. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Prestador não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ServicosController_obter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicoDto"];
+                };
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ServicosController_remover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ServicosController_atualizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtualizarServicoDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicoDto"];
+                };
+            };
+            /** @description Formato inválido ou cClassTrib inexistente na lista da calculadora. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ServicosController_confirmar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicoDto"];
+                };
+            };
+            /** @description cClassTrib não consta mais na lista da calculadora. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

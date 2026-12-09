@@ -4,10 +4,11 @@ import { AuthModule } from './auth/auth.module.js';
 import { CalculadorasModule } from './calculadoras/calculadoras.module.js';
 import { DbModule } from './db/db.module.js';
 import { PrestadoresModule } from './prestadores/prestadores.module.js';
+import { ServicosModule } from './servicos/servicos.module.js';
 import { SaudeController } from './saude/saude.controller.js';
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true }), DbModule, AuthModule, CalculadorasModule, PrestadoresModule],
+  imports: [ConfigModule.forRoot({ isGlobal: true }), DbModule, AuthModule, CalculadorasModule, PrestadoresModule, ServicosModule],
   controllers: [SaudeController],
 })
 export class AppModule {}

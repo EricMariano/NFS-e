@@ -94,3 +94,51 @@ export const prestadores = pgTable(
     check('prestadores_anexo_ck', sql`${t.anexoPadrao} in ('I','II','III','IV','V')`),
   ],
 );
+
+/**
+ * Serviço: o que o Prestador vende, já com a classificação fiscal que a DPS pede
+ * (cServ, tribISSQN e o grupo IBSCBS). A classificação só vale para emitir depois de
+ * confirmada pelo usuário (`confirmado_em`); qualquer mudança nela zera a confirmação.
+ */
+export const servicos = pgTable(
+  'servicos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => contas.id, { onDelete: 'cascade' }),
+    prestadorId: uuid('prestador_id')
+      .notNull()
+      .references(() => prestadores.id, { onDelete: 'cascade' }),
+    // serv/cServ/xDescServ
+    descricao: text('descricao').notNull(),
+    // serv/cServ/cNBS: 9 dígitos.
+    nbs: text('nbs').notNull(),
+    // serv/cServ/cTribNac: 6 dígitos (LC 116).
+    cTribNac: text('c_trib_nac').notNull(),
+    // IBSCBS/valores/trib/CST (3 dígitos) e cClassTrib (6 dígitos, começa pelo CST).
+    cst: text('cst').notNull(),
+    cClassTrib: text('c_class_trib').notNull(),
+    // IBSCBS/cIndOp (6 dígitos): só com tributação; null quando o CST não tributa.
+    cIndOp: text('c_ind_op'),
+    // IBSCBS/indFinal: 1 = uso/consumo pessoal.
+    indFinal: smallint('ind_final').notNull().default(0),
+    // serv/cServ/cAtvSN: null = usa o padrão do Prestador.
+    cAtivSN: smallint('c_ativ_sn'),
+    // valores/trib/tribMun/tribISSQN: 1 tributável, 2 imunidade, 3 exportação, 4 não incidência.
+    tribISSQN: smallint('trib_issqn').notNull().default(1),
+    confirmadoEm: timestamp('confirmado_em', { withTimezone: true }),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('servicos_conta_prestador_idx').on(t.contaId, t.prestadorId),
+    check('servicos_nbs_ck', sql`${t.nbs} ~ '^[0-9]{9}$'`),
+    check('servicos_c_trib_nac_ck', sql`${t.cTribNac} ~ '^[0-9]{6}$'`),
+    check('servicos_cst_ck', sql`${t.cst} ~ '^[0-9]{3}$'`),
+    check('servicos_c_class_trib_ck', sql`${t.cClassTrib} ~ '^[0-9]{6}$' and left(${t.cClassTrib}, 3) = ${t.cst}`),
+    check('servicos_c_ind_op_ck', sql`${t.cIndOp} is null or ${t.cIndOp} ~ '^[0-9]{6}$'`),
+    check('servicos_ind_final_ck', sql`${t.indFinal} in (0,1)`),
+    check('servicos_trib_issqn_ck', sql`${t.tribISSQN} between 1 and 4`),
+  ],
+);

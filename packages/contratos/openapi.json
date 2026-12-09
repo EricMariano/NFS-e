@@ -437,6 +437,326 @@
           "prestadores"
         ]
       }
+    },
+    "/servicos/apoio/classificacoes": {
+      "get": {
+        "description": "Vem da calculadora do regime regular, em cache por algumas horas. Com `nbs`, só as aplicáveis àquele NBS.",
+        "operationId": "ServicosApoioController_classificacoesDisponiveis",
+        "parameters": [
+          {
+            "name": "nbs",
+            "required": false,
+            "in": "query",
+            "description": "Só as classificações aplicáveis a este NBS.",
+            "schema": {
+              "example": "115022000",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClassificacaoOpcaoDto"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Calculadora indisponível."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Lista as classificações tributárias (cClassTrib + CST) aplicáveis à NFS-e.",
+        "tags": [
+          "servicos"
+        ]
+      }
+    },
+    "/servicos/apoio/nbs": {
+      "get": {
+        "description": "Com `cClassTrib`, só os NBS aplicáveis àquela classificação. Máximo de 500 itens por resposta.",
+        "operationId": "ServicosApoioController_nbs",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Texto: prefixo do código ou parte da descrição.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cClassTrib",
+            "required": false,
+            "in": "query",
+            "description": "Só os NBS aplicáveis a este cClassTrib.",
+            "schema": {
+              "example": "000001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limite",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NbsOpcaoDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "cClassTrib desconhecido pela calculadora."
+          },
+          "502": {
+            "description": "Calculadora indisponível."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Lista NBS (código e descrição), com busca por texto.",
+        "tags": [
+          "servicos"
+        ]
+      }
+    },
+    "/servicos": {
+      "post": {
+        "operationId": "ServicosController_criar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarServicoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Formato inválido ou cClassTrib inexistente na lista da calculadora."
+          },
+          "404": {
+            "description": "Prestador não existe ou é de outra conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Cadastra um serviço de um Prestador da conta (nasce sem confirmação).",
+        "tags": [
+          "servicos"
+        ]
+      },
+      "get": {
+        "operationId": "ServicosController_listar",
+        "parameters": [
+          {
+            "name": "prestadorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ServicoDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Lista os serviços da conta (filtro opcional por Prestador).",
+        "tags": [
+          "servicos"
+        ]
+      }
+    },
+    "/servicos/{id}": {
+      "get": {
+        "operationId": "ServicosController_obter",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicoDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Detalha um serviço.",
+        "tags": [
+          "servicos"
+        ]
+      },
+      "patch": {
+        "description": "Alterar NBS, cTribNac, cClassTrib, CST, cIndOp, cAtivSN ou tribISSQN zera `confirmadoEm`.",
+        "operationId": "ServicosController_atualizar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarServicoDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Formato inválido ou cClassTrib inexistente na lista da calculadora."
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Atualiza o serviço.",
+        "tags": [
+          "servicos"
+        ]
+      },
+      "delete": {
+        "operationId": "ServicosController_remover",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Remove o serviço.",
+        "tags": [
+          "servicos"
+        ]
+      }
+    },
+    "/servicos/{id}/confirmar": {
+      "post": {
+        "operationId": "ServicosController_confirmar",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "cClassTrib não consta mais na lista da calculadora."
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "O usuário confirma a classificação atual; só serviço confirmado pode emitir nota.",
+        "tags": [
+          "servicos"
+        ]
+      }
     }
   },
   "info": {
@@ -1344,6 +1664,309 @@
           "senha",
           "arquivo"
         ]
+      },
+      "ClassificacaoOpcaoDto": {
+        "type": "object",
+        "properties": {
+          "cClassTrib": {
+            "type": "string"
+          },
+          "cst": {
+            "type": "string",
+            "description": "Três primeiros dígitos do cClassTrib."
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "tratamento": {
+            "type": "string",
+            "description": "Tratamento tributário, ex.: Tributação integral."
+          },
+          "percentualReducaoCbs": {
+            "type": "string",
+            "description": "Decimal em texto, em %."
+          },
+          "percentualReducaoIbsUf": {
+            "type": "string"
+          },
+          "percentualReducaoIbsMun": {
+            "type": "string"
+          },
+          "exigeGrupoDesoneracao": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cClassTrib",
+          "cst",
+          "descricao",
+          "tratamento",
+          "percentualReducaoCbs",
+          "percentualReducaoIbsUf",
+          "percentualReducaoIbsMun",
+          "exigeGrupoDesoneracao"
+        ]
+      },
+      "NbsOpcaoDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "example": "115022000"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo",
+          "descricao"
+        ]
+      },
+      "CriarServicoDto": {
+        "type": "object",
+        "properties": {
+          "prestadorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Prestador da conta que presta o serviço."
+          },
+          "descricao": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000,
+            "description": "Descrição do serviço (xDescServ da DPS)."
+          },
+          "nbs": {
+            "type": "string",
+            "example": "115022000",
+            "description": "NBS, 9 dígitos (cNBS)."
+          },
+          "cTribNac": {
+            "type": "string",
+            "example": "010101",
+            "description": "Código de tributação nacional (LC 116), 6 dígitos (cTribNac)."
+          },
+          "cClassTrib": {
+            "type": "string",
+            "example": "000001",
+            "description": "Classificação tributária de IBS/CBS, 6 dígitos; precisa existir na lista da calculadora (quando disponível)."
+          },
+          "cst": {
+            "type": "string",
+            "example": "000",
+            "description": "CST, 3 dígitos; igual aos 3 primeiros dígitos do cClassTrib."
+          },
+          "cIndOp": {
+            "type": "object",
+            "nullable": true,
+            "example": "100301",
+            "description": "Indicador de operação (cIndOp), 6 dígitos; só quando há tributação."
+          },
+          "indFinal": {
+            "type": "number",
+            "enum": [
+              0,
+              1
+            ],
+            "default": 0,
+            "description": "indFinal: 1 = uso ou consumo pessoal."
+          },
+          "cAtivSN": {
+            "type": "number",
+            "enum": [
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              90
+            ],
+            "nullable": true,
+            "description": "cAtvSN; vazio usa a atividade padrão do Prestador."
+          },
+          "tribISSQN": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "default": 1,
+            "description": "tribISSQN: 1 tributável, 2 imunidade, 3 exportação, 4 não incidência."
+          }
+        },
+        "required": [
+          "prestadorId",
+          "descricao",
+          "nbs",
+          "cTribNac",
+          "cClassTrib",
+          "cst"
+        ]
+      },
+      "ServicoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prestadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "nbs": {
+            "type": "string"
+          },
+          "cTribNac": {
+            "type": "string"
+          },
+          "cClassTrib": {
+            "type": "string"
+          },
+          "cst": {
+            "type": "string"
+          },
+          "cIndOp": {
+            "type": "string",
+            "nullable": true
+          },
+          "indFinal": {
+            "type": "number",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "cAtivSN": {
+            "type": "number",
+            "nullable": true
+          },
+          "tribISSQN": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ]
+          },
+          "confirmadoEm": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "Quando o usuário confirmou a classificação; null = não pode emitir."
+          },
+          "confirmado": {
+            "type": "boolean"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "prestadorId",
+          "descricao",
+          "nbs",
+          "cTribNac",
+          "cClassTrib",
+          "cst",
+          "cIndOp",
+          "indFinal",
+          "cAtivSN",
+          "tribISSQN",
+          "confirmadoEm",
+          "confirmado",
+          "criadoEm",
+          "atualizadoEm"
+        ]
+      },
+      "AtualizarServicoDto": {
+        "type": "object",
+        "properties": {
+          "descricao": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000,
+            "description": "Descrição do serviço (xDescServ da DPS)."
+          },
+          "nbs": {
+            "type": "string",
+            "example": "115022000",
+            "description": "NBS, 9 dígitos (cNBS)."
+          },
+          "cTribNac": {
+            "type": "string",
+            "example": "010101",
+            "description": "Código de tributação nacional (LC 116), 6 dígitos (cTribNac)."
+          },
+          "cClassTrib": {
+            "type": "string",
+            "example": "000001",
+            "description": "Classificação tributária de IBS/CBS, 6 dígitos; precisa existir na lista da calculadora (quando disponível)."
+          },
+          "cst": {
+            "type": "string",
+            "example": "000",
+            "description": "CST, 3 dígitos; igual aos 3 primeiros dígitos do cClassTrib."
+          },
+          "cIndOp": {
+            "type": "object",
+            "nullable": true,
+            "example": "100301",
+            "description": "Indicador de operação (cIndOp), 6 dígitos; só quando há tributação."
+          },
+          "indFinal": {
+            "type": "number",
+            "enum": [
+              0,
+              1
+            ],
+            "default": 0,
+            "description": "indFinal: 1 = uso ou consumo pessoal."
+          },
+          "cAtivSN": {
+            "type": "number",
+            "enum": [
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              90
+            ],
+            "nullable": true,
+            "description": "cAtvSN; vazio usa a atividade padrão do Prestador."
+          },
+          "tribISSQN": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "default": 1,
+            "description": "tribISSQN: 1 tributável, 2 imunidade, 3 exportação, 4 não incidência."
+          }
+        }
       }
     }
   }
