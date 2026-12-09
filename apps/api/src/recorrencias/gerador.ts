@@ -66,7 +66,7 @@ export class GeradorRecorrencias {
         else resumo.jaGeradas++;
       } catch (e) {
         resumo.falhas++;
-        this.log.warn(`Recorrência ${rec.id}: ${descreverErro(e)}`);
+        this.log.warn(`Recorrência ${rec.id}: ${e instanceof HttpException ? descreverErro(e) : (e as Error).constructor.name}`);
         await this.registrar(rec.id, data, descreverErro(e));
       }
     }
@@ -124,7 +124,7 @@ export class GeradorRecorrencias {
     try {
       await this.db.update(recorrencias).set({ ultimaExecucao: quando, ultimoErro: erro }).where(eq(recorrencias.id, id));
     } catch (e) {
-      this.log.error(`Recorrência ${id}: não registrou o resultado: ${(e as Error).message}`);
+      this.log.error(`Recorrência ${id}: não registrou o resultado: ${(e as Error).constructor.name}`);
     }
   }
 }

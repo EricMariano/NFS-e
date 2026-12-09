@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 /** Servidores HTTP locais que fazem o papel do emissor e da calculadora do Simples nos testes (nunca a Sefin). */
 
 export type RespostaFalsa = { status: number; corpo: unknown };
-export type RequisicaoGravada = { metodo: string; caminho: string; corpo: any };
+export type RequisicaoGravada = { metodo: string; caminho: string; corpo: any; headers: IncomingMessage['headers'] };
 
 async function lerCorpo(req: IncomingMessage): Promise<any> {
   const partes: Buffer[] = [];
@@ -44,7 +44,7 @@ export async function emissorFalso(respostas: RespostaFalsa[] = []) {
   const recebidas: RequisicaoGravada[] = [];
   const estado = { respostas, xml: XML_NFSE_COM_IBSCBS as string | null };
   const { servidor, url } = await subir((req, corpo, res) => {
-    recebidas.push({ metodo: req.method ?? '', caminho: req.url ?? '', corpo });
+    recebidas.push({ metodo: req.method ?? '', caminho: req.url ?? '', corpo, headers: req.headers });
     if (req.method === 'POST' && req.url === '/api/emissoes') {
       const r = estado.respostas.length > 1 ? estado.respostas.shift()! : estado.respostas[0] ?? { status: 502, corpo: { codigo: 'SEM_RESPOSTA' } };
       res.writeHead(r.status, { 'content-type': 'application/json' }).end(JSON.stringify(r.corpo));
@@ -82,7 +82,7 @@ export async function calculadoraFalsa(resposta: RespostaFalsa = { status: 200, 
   const recebidas: RequisicaoGravada[] = [];
   const estado = { resposta };
   const { servidor, url } = await subir((req, corpo, res) => {
-    recebidas.push({ metodo: req.method ?? '', caminho: req.url ?? '', corpo });
+    recebidas.push({ metodo: req.method ?? '', caminho: req.url ?? '', corpo, headers: req.headers });
     res.writeHead(estado.resposta.status, { 'content-type': 'application/json' }).end(JSON.stringify(estado.resposta.corpo));
   });
   return {

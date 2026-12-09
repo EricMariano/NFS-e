@@ -14,6 +14,7 @@ import { dataValida, hojeNoBrasil, normalizarValor } from './regras.js';
 type Linha = typeof notas.$inferSelect;
 
 /** Tipo do evento do outbox que o publicador do worker (F4.2) transforma em job de emissão. */
+import { idCorrelacaoAtual } from '../log/contexto.js';
 export const OUTBOX_EMITIR_NFSE = 'emitir_nfse';
 
 const paraDto = (n: Linha): NotaDto => ({
@@ -136,7 +137,7 @@ export class NotasService {
       await tx.insert(outbox).values({
         tipo: OUTBOX_EMITIR_NFSE,
         chaveAgregacao: idDps,
-        payload: { notaId: n!.id, contaId, idDps },
+        payload: { notaId: n!.id, contaId, idDps, ...(idCorrelacaoAtual() ? { correlationId: idCorrelacaoAtual() } : {}) },
       });
       // Acorda o publicador do worker; o NOTIFY só é entregue se a transação confirmar.
       await tx.execute(sql`select pg_notify(${CANAL_OUTBOX}, ${idDps})`);

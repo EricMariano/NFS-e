@@ -67,4 +67,5 @@ export const OPCOES_JOB_EMISSAO = {
   removeOnFail: { age: 7 * 86_400, count: 5000 },
 } as const;
 
-export type JobEmissao = { notaId: string; contaId: string; idDps: string };
+/** `correlationId` é opcional: jobs antigos não o têm. */
+export type JobEmissao = { notaId: string; contaId: string; idDps: string; correlationId?: string };

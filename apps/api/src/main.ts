@@ -4,10 +4,11 @@ import { AppModule } from './app.module.js';
 import { configurarApp } from './configurar-app.js';
 import { DB, type Db } from './db/db.module.js';
 import { montarSwaggerUi } from './openapi/documento.js';
+import { LoggerNest } from './log/log.js';
 import { aplicarMigracoes, deveMigrarNoInicio } from './db/migrar.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { logger: new LoggerNest() });
   configurarApp(app);
   montarSwaggerUi(app);
   app.enableCors({ origin: process.env.WEB_ORIGIN ?? 'http://localhost:5173', credentials: true });

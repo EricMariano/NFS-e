@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { cabecalhosCorrelacao } from '../log/contexto.js';
 import type { DpsRequisicao } from './dps.js';
 
 /** Metadados devolvidos pelo emissor (ADR 0009); nunca o arquivo nem a senha. */
@@ -79,7 +80,7 @@ export class EmissorClient {
     try {
       resposta = await fetch(`${this.baseUrl}/certificados`, {
         method: 'POST',
-        headers: { 'X-Emissor-Token': this.token, Accept: 'application/json' },
+        headers: { ...cabecalhosCorrelacao(), 'X-Emissor-Token': this.token, Accept: 'application/json' },
         body: form,
         signal: AbortSignal.timeout(timeoutMs),
       });
@@ -113,7 +114,7 @@ export class EmissorClient {
     let resposta: Response;
     try {
       resposta = await fetch(`${this.baseUrl}/emissoes/${encodeURIComponent(idDps)}/xml`, {
-        headers: { 'X-Emissor-Token': this.token, Accept: 'application/xml' },
+        headers: { ...cabecalhosCorrelacao(), 'X-Emissor-Token': this.token, Accept: 'application/xml' },
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (resposta.ok) return Buffer.from(await resposta.arrayBuffer());
@@ -141,7 +142,7 @@ export class EmissorClient {
     try {
       resposta = await fetch(`${this.baseUrl}/emissoes`, {
         method: 'POST',
-        headers: { 'X-Emissor-Token': this.token, 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { ...cabecalhosCorrelacao(), 'X-Emissor-Token': this.token, 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ certificadoId, dps }),
         signal: AbortSignal.timeout(timeoutMs),
       });

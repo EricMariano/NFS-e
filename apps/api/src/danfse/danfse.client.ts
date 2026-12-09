@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { cabecalhosCorrelacao } from '../log/contexto.js';
 
 /** Falha ao gerar o DANFSe. Só status HTTP (ou null se sem resposta/timeout): nunca o corpo, que pode ecoar o XML. */
 export class ErroDanfse extends Error {
@@ -28,7 +29,7 @@ export class DanfseClient {
     try {
       resposta = await fetch(`${this.baseUrl}/api/danfse`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/xml', Accept: 'application/pdf' },
+        headers: { ...cabecalhosCorrelacao(), 'Content-Type': 'application/xml', Accept: 'application/pdf' },
         body: new Uint8Array(xml),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
