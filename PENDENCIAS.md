@@ -78,3 +78,18 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
   - [ ] Base legal do par "sem redistribuição do ISS" (ISS retido, exportação) na 5ª faixa dos Anexos III e IV.
   - [ ] A atividade (`cAtivSN`) e o CNAE do seu Prestador: só programação e análogos entram no Fator R (09); outras atividades de TI caem direto no Anexo III (07) ou no IV. A escolha errada muda a alíquota.
   - [ ] Como a opção semestral pelo regime regular de IBS/CBS desconta as parcelas do DAS quando há redistribuição do ISS.
+
+- [ ] **Revisar com o contador as regras do simulador Simples × IBS/CBS por fora (F6.1)**
+  O simulador segue `docs/pesquisa/simulador.md` (seção 7). Valores de IBS/CBS vêm sempre das calculadoras oficiais; o que falta confirmar são regras e alíquotas de entrada:
+  - [ ] Res. CGSN 190/2026 no DOU, arts. 22-A, 40-C e 40-D (prazos de opção pelo regime regular e dedução do DAS): a pesquisa leu cópia de terceiro.
+  - [ ] Qual valor de IBS/CBS por dentro o Tomador pode creditar: o da NFS-e (a calculadora arredonda a alíquota a 2 casas, R$ 183,00 no exemplo) ou o do DAS (R$ 183,43). Confira no primeiro DAS e na primeira NFS-e de 2027.
+  - [ ] Na 5ª faixa (redistribuição do ISS), qual par de alíquotas se deduz do DAS quando há opção pelo regime regular.
+  - [ ] Se o ISS sai da base do IBS/CBS por fora para optante do Simples (LC 214, art. 12, § 2º, V). No exemplo a base cairia de R$ 10.000,00 para R$ 9.640,88.
+  - [ ] Janela de opção pelo regime regular: a próxima é de 1º a 31/3/2027, com efeitos em 1º/7/2027, semestral e irretratável.
+
+- [ ] **Atualizar as alíquotas de referência de 2027 quando o Senado publicar a resolução**
+  A calculadora do regime regular exige a alíquota de referência de 2027 e ainda não a traz. Até a resolução sair (prazo 15/12/2026), o simulador usa a CBS calculada pelo TCU (11,3468%, menos 0,1 ponto em 2027) com o rótulo "ainda não fixada". O IBS de 2029 a 2033 também não está fixado.
+  Como: quando sair, avise para atualizar `aliquotas-referencia` (F6.2) com a fonte oficial.
+
+- [ ] **Decidir quem arca com o IBS/CBS por fora no simulador**
+  Por padrão o simulador assume que o preço do serviço se mantém e o Tomador paga o tributo por cima (custo do Tomador igual nos dois cenários depois do crédito). A alternativa é preço final fixo, em que o Prestador absorve o tributo. Diga se quer a alternativa como opção na tela.
