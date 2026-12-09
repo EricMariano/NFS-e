@@ -2205,6 +2205,340 @@
         ]
       }
     },
+    "/recorrencias": {
+      "post": {
+        "description": "Todo dia, o worker cria (pelo mesmo fluxo de `POST /notas`) a nota do mês das recorrências ativas cujo dia de emissão já chegou. A competência da nota é a data da geração; há no máximo uma nota por recorrência e mês.",
+        "operationId": "RecorrenciasController_criar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarRecorrenciaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecorrenciaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (valor, dia de 1 a 28, início e fim em AAAA-MM).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Prestador, Tomador ou Serviço inexistente ou de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regra de negócio. Campo `codigo`: SERVICO_DE_OUTRO_PRESTADOR, TOMADOR_IGUAL_AO_PRESTADOR.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Cadastra uma recorrência: nota mensal para um contrato fixo.",
+        "tags": [
+          "recorrencias"
+        ]
+      },
+      "get": {
+        "operationId": "RecorrenciasController_listar",
+        "parameters": [
+          {
+            "name": "prestadorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecorrenciaDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Lista as recorrências da conta (filtro opcional por Prestador).",
+        "tags": [
+          "recorrencias"
+        ]
+      }
+    },
+    "/recorrencias/{id}": {
+      "get": {
+        "operationId": "RecorrenciasController_obter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecorrenciaDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Detalha uma recorrência, com a última execução e o último erro.",
+        "tags": [
+          "recorrencias"
+        ]
+      },
+      "patch": {
+        "operationId": "RecorrenciasController_atualizar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AtualizarRecorrenciaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecorrenciaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou fim anterior ao início.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recorrência, Prestador, Tomador ou Serviço inexistente ou de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mesmas regras de vínculo do cadastro.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Atualiza a recorrência; `ativa: false` a desativa. Vale para as próximas gerações.",
+        "tags": [
+          "recorrencias"
+        ]
+      },
+      "delete": {
+        "operationId": "RecorrenciasController_remover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já gerou notas: desative-a (PATCH `ativa: false`) em vez de apagar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Apaga a recorrência que ainda não gerou notas.",
+        "tags": [
+          "recorrencias"
+        ]
+      }
+    },
+    "/recorrencias/{id}/gerar-agora": {
+      "post": {
+        "description": "Ignora o dia de emissão, mas exige recorrência ativa e dentro do período. Mesmas validações de `POST /notas`. A emissão é assíncrona: acompanhe a nota em `GET /notas/{id}`.",
+        "operationId": "RecorrenciasController_gerarAgora",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GerarAgoraDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regra de negócio. Campo `codigo`: RECORRENCIA_INATIVA, RECORRENCIA_FORA_DO_PERIODO, PRESTADOR_SEM_CERTIFICADO, CERTIFICADO_VENCIDO, SERVICO_NAO_CONFIRMADO, SERVICO_DE_OUTRO_PRESTADOR, TOMADOR_IGUAL_AO_PRESTADOR.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Gera agora a nota do mês corrente, se ainda não houver (para testar).",
+        "tags": [
+          "recorrencias"
+        ]
+      }
+    },
     "/simulacoes": {
       "post": {
         "description": "Roda os cenários nas calculadoras oficiais e devolve, por cenário, o DAS, o IBS/CBS destacado, o crédito e o custo efetivo do Tomador e a carga do Prestador, cada valor com a sua origem. Nada é gravado. A alíquota efetiva vem dos movimentos lançados do Prestador, ou de `rbt12` e `folha12` informadas na requisição.",
@@ -4949,6 +5283,216 @@
           "aliquotaInformada",
           "valorDas",
           "atualizadoEm"
+        ]
+      },
+      "CriarRecorrenciaDto": {
+        "type": "object",
+        "properties": {
+          "prestadorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Prestador da conta, com certificado A1 válido no dia da geração."
+          },
+          "tomadorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tomador da conta; não pode ser o próprio Prestador (E0202)."
+          },
+          "servicoId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Serviço do mesmo Prestador, com a classificação confirmada no dia da geração."
+          },
+          "valorServico": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Valor mensal em reais, texto decimal com ponto, no máximo 2 casas, maior que zero."
+          },
+          "descricao": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 3,
+            "maxLength": 1000,
+            "description": "Descrição do serviço nas notas geradas (xDescServ). Sem valor, usa a descrição do Serviço."
+          },
+          "diaEmissao": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 28,
+            "example": 5,
+            "description": "Dia do mês em que a nota é emitida, de 1 a 28. Não aceita 29, 30 e 31 porque esses dias não existem em todos os meses (fevereiro): a nota ficaria sem gerar em alguns meses. Quem quer o fim do mês usa 28."
+          },
+          "inicio": {
+            "type": "string",
+            "example": "2027-01",
+            "description": "Primeira competência (AAAA-MM) em que a nota é gerada."
+          },
+          "fim": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-12",
+            "description": "Última competência (AAAA-MM), inclusive; não pode ser anterior ao início. Sem valor, não tem fim."
+          },
+          "ativa": {
+            "type": "boolean",
+            "default": true,
+            "description": "Recorrência desativada não gera notas."
+          }
+        },
+        "required": [
+          "prestadorId",
+          "tomadorId",
+          "servicoId",
+          "valorServico",
+          "diaEmissao",
+          "inicio"
+        ]
+      },
+      "RecorrenciaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prestadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tomadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "servicoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valorServico": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "descricao": {
+            "type": "string",
+            "nullable": true
+          },
+          "diaEmissao": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 28
+          },
+          "inicio": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "fim": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-12"
+          },
+          "ativa": {
+            "type": "boolean"
+          },
+          "ultimaExecucao": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Última tentativa de geração que falhou ou gerou nota (a que não achou nada a fazer não conta)."
+          },
+          "ultimoErro": {
+            "type": "string",
+            "nullable": true,
+            "description": "Motivo da falha da última geração; null se deu certo."
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "prestadorId",
+          "tomadorId",
+          "servicoId",
+          "valorServico",
+          "descricao",
+          "diaEmissao",
+          "inicio",
+          "fim",
+          "ativa",
+          "ultimaExecucao",
+          "ultimoErro",
+          "criadoEm",
+          "atualizadoEm"
+        ]
+      },
+      "AtualizarRecorrenciaDto": {
+        "type": "object",
+        "properties": {
+          "prestadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tomadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "servicoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "valorServico": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "descricao": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 3,
+            "maxLength": 1000
+          },
+          "diaEmissao": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 28,
+            "description": "De 1 a 28 (29 a 31 não existem em todos os meses)."
+          },
+          "inicio": {
+            "type": "string",
+            "example": "2027-01"
+          },
+          "fim": {
+            "type": "string",
+            "nullable": true,
+            "example": "2027-12"
+          },
+          "ativa": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GerarAgoraDto": {
+        "type": "object",
+        "properties": {
+          "criada": {
+            "type": "boolean",
+            "description": "true se esta chamada criou a nota; false se a competência atual já tinha nota."
+          },
+          "nota": {
+            "description": "A nota da competência atual.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotaDetalheDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "criada",
+          "nota"
         ]
       },
       "SimularDto": {

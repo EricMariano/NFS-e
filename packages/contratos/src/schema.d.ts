@@ -547,6 +547,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recorrencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as recorrências da conta (filtro opcional por Prestador). */
+        get: operations["RecorrenciasController_listar"];
+        put?: never;
+        /**
+         * Cadastra uma recorrência: nota mensal para um contrato fixo.
+         * @description Todo dia, o worker cria (pelo mesmo fluxo de `POST /notas`) a nota do mês das recorrências ativas cujo dia de emissão já chegou. A competência da nota é a data da geração; há no máximo uma nota por recorrência e mês.
+         */
+        post: operations["RecorrenciasController_criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recorrencias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalha uma recorrência, com a última execução e o último erro. */
+        get: operations["RecorrenciasController_obter"];
+        put?: never;
+        post?: never;
+        /** Apaga a recorrência que ainda não gerou notas. */
+        delete: operations["RecorrenciasController_remover"];
+        options?: never;
+        head?: never;
+        /** Atualiza a recorrência; `ativa: false` a desativa. Vale para as próximas gerações. */
+        patch: operations["RecorrenciasController_atualizar"];
+        trace?: never;
+    };
+    "/recorrencias/{id}/gerar-agora": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gera agora a nota do mês corrente, se ainda não houver (para testar).
+         * @description Ignora o dia de emissão, mas exige recorrência ativa e dentro do período. Mesmas validações de `POST /notas`. A emissão é assíncrona: acompanhe a nota em `GET /notas/{id}`.
+         */
+        post: operations["RecorrenciasController_gerarAgora"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/simulacoes": {
         parameters: {
             query?: never;
@@ -1632,6 +1692,104 @@ export interface components {
             valorDas: string | null;
             /** Format: date-time */
             atualizadoEm: string;
+        };
+        CriarRecorrenciaDto: {
+            /**
+             * Format: uuid
+             * @description Prestador da conta, com certificado A1 válido no dia da geração.
+             */
+            prestadorId: string;
+            /**
+             * Format: uuid
+             * @description Tomador da conta; não pode ser o próprio Prestador (E0202).
+             */
+            tomadorId: string;
+            /**
+             * Format: uuid
+             * @description Serviço do mesmo Prestador, com a classificação confirmada no dia da geração.
+             */
+            servicoId: string;
+            /**
+             * @description Valor mensal em reais, texto decimal com ponto, no máximo 2 casas, maior que zero.
+             * @example 1500.00
+             */
+            valorServico: string;
+            /** @description Descrição do serviço nas notas geradas (xDescServ). Sem valor, usa a descrição do Serviço. */
+            descricao?: string | null;
+            /**
+             * @description Dia do mês em que a nota é emitida, de 1 a 28. Não aceita 29, 30 e 31 porque esses dias não existem em todos os meses (fevereiro): a nota ficaria sem gerar em alguns meses. Quem quer o fim do mês usa 28.
+             * @example 5
+             */
+            diaEmissao: number;
+            /**
+             * @description Primeira competência (AAAA-MM) em que a nota é gerada.
+             * @example 2027-01
+             */
+            inicio: string;
+            /**
+             * @description Última competência (AAAA-MM), inclusive; não pode ser anterior ao início. Sem valor, não tem fim.
+             * @example 2027-12
+             */
+            fim?: string | null;
+            /**
+             * @description Recorrência desativada não gera notas.
+             * @default true
+             */
+            ativa: boolean;
+        };
+        RecorrenciaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            prestadorId: string;
+            /** Format: uuid */
+            tomadorId: string;
+            /** Format: uuid */
+            servicoId: string;
+            /** @example 1500.00 */
+            valorServico: string;
+            descricao: string | null;
+            diaEmissao: number;
+            /** @example 2027-01 */
+            inicio: string;
+            /** @example 2027-12 */
+            fim: string | null;
+            ativa: boolean;
+            /**
+             * Format: date-time
+             * @description Última tentativa de geração que falhou ou gerou nota (a que não achou nada a fazer não conta).
+             */
+            ultimaExecucao: string | null;
+            /** @description Motivo da falha da última geração; null se deu certo. */
+            ultimoErro: string | null;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+        };
+        AtualizarRecorrenciaDto: {
+            /** Format: uuid */
+            prestadorId?: string;
+            /** Format: uuid */
+            tomadorId?: string;
+            /** Format: uuid */
+            servicoId?: string;
+            /** @example 1500.00 */
+            valorServico?: string;
+            descricao?: string | null;
+            /** @description De 1 a 28 (29 a 31 não existem em todos os meses). */
+            diaEmissao?: number;
+            /** @example 2027-01 */
+            inicio?: string;
+            /** @example 2027-12 */
+            fim?: string | null;
+            ativa?: boolean;
+        };
+        GerarAgoraDto: {
+            /** @description true se esta chamada criou a nota; false se a competência atual já tinha nota. */
+            criada: boolean;
+            /** @description A nota da competência atual. */
+            nota: components["schemas"]["NotaDetalheDto"];
         };
         SimularDto: {
             /** Format: uuid */
@@ -3237,6 +3395,235 @@ export interface operations {
             };
             /** @description Prestador não existe ou é de outra conta. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    RecorrenciasController_listar: {
+        parameters: {
+            query?: {
+                prestadorId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorrenciaDto"][];
+                };
+            };
+        };
+    };
+    RecorrenciasController_criar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarRecorrenciaDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorrenciaDto"];
+                };
+            };
+            /** @description Dados inválidos (valor, dia de 1 a 28, início e fim em AAAA-MM). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Prestador, Tomador ou Serviço inexistente ou de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Regra de negócio. Campo `codigo`: SERVICO_DE_OUTRO_PRESTADOR, TOMADOR_IGUAL_AO_PRESTADOR. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    RecorrenciasController_obter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorrenciaDto"];
+                };
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    RecorrenciasController_remover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Já gerou notas: desative-a (PATCH `ativa: false`) em vez de apagar. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    RecorrenciasController_atualizar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AtualizarRecorrenciaDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecorrenciaDto"];
+                };
+            };
+            /** @description Dados inválidos ou fim anterior ao início. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Recorrência, Prestador, Tomador ou Serviço inexistente ou de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Mesmas regras de vínculo do cadastro. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    RecorrenciasController_gerarAgora: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GerarAgoraDto"];
+                };
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Regra de negócio. Campo `codigo`: RECORRENCIA_INATIVA, RECORRENCIA_FORA_DO_PERIODO, PRESTADOR_SEM_CERTIFICADO, CERTIFICADO_VENCIDO, SERVICO_NAO_CONFIRMADO, SERVICO_DE_OUTRO_PRESTADOR, TOMADOR_IGUAL_AO_PRESTADOR. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

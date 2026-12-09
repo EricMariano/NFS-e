@@ -14,7 +14,8 @@ describe('opcoesRedis', () => {
 
 describe('lerConfigFila', () => {
   it('padrões e sobreposição por ambiente', () => {
-    expect(lerConfigFila({})).toMatchObject({ redis: { host: 'localhost', port: 6380 }, prefixo: 'nfse', intervaloMs: 1000, lote: 50, concorrencia: 2 });
+    expect(lerConfigFila({})).toMatchObject({ redis: { host: 'localhost', port: 6380 }, prefixo: 'nfse', intervaloMs: 1000, lote: 50, concorrencia: 2, recorrenciasCron: '0 8 * * *' });
     expect(lerConfigFila({ REDIS_URL: 'redis://r:1', OUTBOX_INTERVALO_MS: '250', OUTBOX_LOTE: 'x' })).toMatchObject({ redis: { host: 'r', port: 1 }, intervaloMs: 250, lote: 50 });
+    expect(lerConfigFila({ RECORRENCIAS_CRON: '15 7 * * *' }).recorrenciasCron).toBe('15 7 * * *');
   });
 });

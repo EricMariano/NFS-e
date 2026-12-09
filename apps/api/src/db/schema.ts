@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, check, date, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, check, date, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 // Valores monetários e alíquotas: numeric com mode 'string' (nunca number).
 
@@ -231,6 +231,49 @@ export const seriesDps = pgTable(
   ],
 );
 
+/**
+ * Recorrência (F5): contrato fixo que gera uma nota por mês. `inicio` e `fim` são competências AAAA-MM
+ * (texto, compara-se como string). Não é apagada se já gerou notas (as notas a referenciam com restrict);
+ * nesse caso o usuário a desativa. `ultimo_erro` guarda por que a última geração falhou (null se deu certo).
+ */
+export const recorrencias = pgTable(
+  'recorrencias',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => contas.id, { onDelete: 'cascade' }),
+    prestadorId: uuid('prestador_id')
+      .notNull()
+      .references(() => prestadores.id, { onDelete: 'restrict' }),
+    tomadorId: uuid('tomador_id')
+      .notNull()
+      .references(() => tomadores.id, { onDelete: 'restrict' }),
+    servicoId: uuid('servico_id')
+      .notNull()
+      .references(() => servicos.id, { onDelete: 'restrict' }),
+    valorServico: numeric('valor_servico', { precision: 17, scale: 2, mode: 'string' }).notNull(),
+    descricao: text('descricao'),
+    // 1 a 28: existe em todo mês (ver o DTO).
+    diaEmissao: smallint('dia_emissao').notNull(),
+    inicio: text('inicio').notNull(),
+    fim: text('fim'),
+    ativa: boolean('ativa').notNull().default(true),
+    ultimaExecucao: timestamp('ultima_execucao', { withTimezone: true }),
+    ultimoErro: text('ultimo_erro'),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('recorrencias_conta_idx').on(t.contaId),
+    index('recorrencias_ativas_idx').on(t.ativa),
+    check('recorrencias_valor_ck', sql`${t.valorServico} > 0`),
+    check('recorrencias_dia_ck', sql`${t.diaEmissao} between 1 and 28`),
+    check('recorrencias_inicio_ck', sql`${t.inicio} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('recorrencias_fim_ck', sql`${t.fim} is null or (${t.fim} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$' and ${t.fim} >= ${t.inicio})`),
+  ],
+);
+
 export const STATUS_NOTA = ['rascunho', 'enfileirada', 'processando', 'emitida', 'rejeitada', 'erro'] as const;
 export const ORIGENS_NOTA = ['manual', 'recorrencia'] as const;
 
@@ -270,7 +313,7 @@ export const notas = pgTable(
     status: text('status').notNull().default('enfileirada'),
     origem: text('origem').notNull().default('manual'),
     // Só na origem `recorrencia` (F5).
-    recorrenciaId: uuid('recorrencia_id'),
+    recorrenciaId: uuid('recorrencia_id').references(() => recorrencias.id, { onDelete: 'restrict' }),
     recorrenciaCompetencia: date('recorrencia_competencia', { mode: 'string' }),
     fotografia: jsonb('fotografia').notNull(),
     // Resultado (null até a emissão).

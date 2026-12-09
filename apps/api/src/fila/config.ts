@@ -5,6 +5,13 @@ export const NOME_FILA_EMISSAO = 'emissao';
 /** Nome do job de emissão; o jobId é o Id da DPS (BullMQ deduplica por ele). */
 export const JOB_EMITIR_NFSE = 'emitir_nfse';
 /** Canal LISTEN/NOTIFY que a API usa para acordar o publicador logo após gravar o outbox. */
+export const NOME_FILA_RECORRENCIAS = 'recorrencias';
+/** Id do job scheduler diário das recorrências e nome dos jobs que ele (e a subida do worker) enfileiram. */
+export const ID_AGENDADOR_RECORRENCIAS = 'gerar-recorrencias-diario';
+export const JOB_GERAR_RECORRENCIAS = 'gerar_recorrencias';
+export const FUSO_RECORRENCIAS = 'America/Sao_Paulo';
+/** Todo dia às 08:00 (no fuso acima). */
+export const CRON_RECORRENCIAS_PADRAO = '0 8 * * *';
 export const CANAL_OUTBOX = 'outbox_novo';
 
 export type ConfigFila = {
@@ -13,6 +20,8 @@ export type ConfigFila = {
   intervaloMs: number;
   lote: number;
   concorrencia: number;
+  /** Expressão cron (5 campos) do job diário das recorrências, no fuso America/Sao_Paulo. */
+  recorrenciasCron: string;
 };
 
 /** Converte `redis://[usuario:senha@]host:porta[/db]` em opções do ioredis (rediss:// liga TLS). */
@@ -42,6 +51,7 @@ export function lerConfigFila(env: NodeJS.ProcessEnv = process.env): ConfigFila 
     intervaloMs: inteiroPositivo(env.OUTBOX_INTERVALO_MS, 1000),
     lote: inteiroPositivo(env.OUTBOX_LOTE, 50),
     concorrencia: inteiroPositivo(env.WORKER_CONCORRENCIA, 2),
+    recorrenciasCron: env.RECORRENCIAS_CRON?.trim() || CRON_RECORRENCIAS_PADRAO,
   };
 }
 
