@@ -30,8 +30,9 @@ public class DpsValidadorXsd {
         try {
             var fabrica = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
             fabrica.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            // Só os XSDs do próprio pacote (file no teste, jar em produção); nada de rede.
-            fabrica.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "file,jar");
+            // Só os XSDs do próprio pacote, nada de rede: file nos testes, jar e nested
+            // no jar executável do Spring Boot (jar:nested:/app/app.jar/!BOOT-INF/...).
+            fabrica.setProperty(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "file,jar,nested");
             // O systemId permite resolver include/import relativos na mesma pasta do classpath.
             var recurso = new ClassPathResource(XSD);
             this.schema = fabrica.newSchema(new StreamSource(recurso.getURL().toExternalForm()));

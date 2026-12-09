@@ -38,20 +38,20 @@ import com.sun.net.httpserver.HttpsParameters;
 import com.sun.net.httpserver.HttpsServer;
 
 /** Servidor HTTPS local que exige certificado de cliente, com certificados gerados no teste. */
-final class ServidorSefinFalso implements AutoCloseable {
+public final class ServidorSefinFalso implements AutoCloseable {
 
-    record Requisicao(String metodo, String caminho, String corpo, String cnClienteTls) {
+    public record Requisicao(String metodo, String caminho, String corpo, String cnClienteTls) {
     }
 
-    record Resposta(int status, String corpo) {
+    public record Resposta(int status, String corpo) {
     }
 
-    final List<Requisicao> requisicoes = new CopyOnWriteArrayList<>();
-    volatile Function<Requisicao, Resposta> roteador = r -> new Resposta(404, "");
+    public final List<Requisicao> requisicoes = new CopyOnWriteArrayList<>();
+    public volatile Function<Requisicao, Resposta> roteador = r -> new Resposta(404, "");
     private final HttpsServer servidor;
     private final X509Certificate certServidor;
 
-    ServidorSefinFalso(X509Certificate certClienteConfiavel) throws Exception {
+    public ServidorSefinFalso(X509Certificate certClienteConfiavel) throws Exception {
         var gen = KeyPairGenerator.getInstance("RSA");
         gen.initialize(2048);
         var par = gen.generateKeyPair();
@@ -111,12 +111,12 @@ final class ServidorSefinFalso implements AutoCloseable {
         servidor.start();
     }
 
-    String url() {
+    public String url() {
         return "https://127.0.0.1:" + servidor.getAddress().getPort() + "/API/SefinNacional";
     }
 
     /** Truststore PKCS12 com o certificado do servidor, para a configuração do cliente. */
-    Path truststore(Path dir, String senha) throws Exception {
+    public Path truststore(Path dir, String senha) throws Exception {
         var ks = KeyStore.getInstance("PKCS12");
         ks.load(null, null);
         ks.setCertificateEntry("srv", certServidor);
@@ -127,7 +127,7 @@ final class ServidorSefinFalso implements AutoCloseable {
         return arq;
     }
 
-    static String gzipB64(String texto) throws Exception {
+    public static String gzipB64(String texto) throws Exception {
         var out = new ByteArrayOutputStream();
         try (var gz = new GZIPOutputStream(out)) {
             gz.write(texto.getBytes(StandardCharsets.UTF_8));

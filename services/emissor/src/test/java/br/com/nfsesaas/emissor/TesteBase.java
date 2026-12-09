@@ -33,6 +33,7 @@ public abstract class TesteBase {
 
     @DynamicPropertySource
     static void schema(DynamicPropertyRegistry r) {
+        r.add("emissor.s3.bucket-xml", S3Teste::bucket);
         r.add("spring.flyway.schemas", () -> SCHEMA);
         r.add("spring.flyway.default-schema", () -> SCHEMA);
         r.add("spring.datasource.hikari.schema", () -> SCHEMA);

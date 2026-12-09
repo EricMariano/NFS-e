@@ -227,3 +227,4 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 
 ### F7.4 Documentação final
 - README atualizado (como rodar tudo, worker, testes), GLOSSARY com termos novos.
+- CI constrói as imagens de API, web e emissor e sobe cada uma (smoke test): o emissor já falhou só no jar empacotado (protocolo `nested` no carregamento do XSD), o que os testes não pegam.

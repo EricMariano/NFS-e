@@ -63,3 +63,18 @@ emissor:
   # Algoritmo da assinatura XMLDSig: rsa-sha1 (padrão, como no manual da Sefin) ou rsa-sha256.
   assinatura:
     algoritmo: ${EMISSOR_ASSINATURA_ALGORITMO:rsa-sha1}
+  # XML das NFS-e no bucket S3 com Object Lock (ADR 0006). O emissor grava e lê; não apaga.
+  s3:
+    # Vazio = AWS. Local: Versity do compose (http://s3:7070).
+    endpoint: ${EMISSOR_S3_ENDPOINT:}
+    regiao: ${EMISSOR_S3_REGIAO:us-east-1}
+    bucket-xml: ${EMISSOR_S3_BUCKET_XML:}
+    # Vazias = cadeia padrão da AWS (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY).
+    access-key: ${EMISSOR_S3_ACCESS_KEY:}
+    secret-key: ${EMISSOR_S3_SECRET_KEY:}
+    # GOVERNANCE + 1 dia em dev e produção restrita; COMPLIANCE + 2192 dias (6 anos) só em produção.
+    lock-modo: ${EMISSOR_S3_LOCK_MODO:GOVERNANCE}
+    retencao-dias: ${EMISSOR_S3_RETENCAO_DIAS:1}
+  emissao:
+    # Prazo em que uma tentativa ENVIANDO é considerada viva; depois dele outra chamada assume.
+    lease: ${EMISSOR_EMISSAO_LEASE:90s}

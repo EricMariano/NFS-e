@@ -26,6 +26,10 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
   É o token que autentica a API no emissor. Use o mesmo valor nos dois serviços.
   Como: `openssl rand -hex 32`.
 
+- [ ] **Criar o bucket de XMLs de produção com Object Lock em modo COMPLIANCE**
+  O XML de cada NFS-e precisa ficar guardado por 5 anos (ADR 0006). COMPLIANCE é irreversível: ninguém apaga o objeto antes do prazo, nem você. O emissor recusa subir em COMPLIANCE fora de produção.
+  Como: na hora de ir para produção, crie o bucket com versionamento e Object Lock, replique para outra região ou provedor e configure o emissor com `EMISSOR_S3_LOCK_MODO=COMPLIANCE` e `EMISSOR_S3_RETENCAO_DIAS=2192`. A credencial do emissor deve poder gravar e ler, nunca apagar.
+
 - [ ] **Decidir se a chave mestra fica em variável de ambiente ou vai para KMS/Vault**
   A rotação de chave ainda não está implementada; a coluna `chave_versao` já existe para isso (ADR 0009).
 

@@ -87,9 +87,16 @@ services:
       EMISSOR_DB_PASSWORD: ${POSTGRES_PASSWORD:-nfse}
       EMISSOR_CHAVE_MESTRA: ${EMISSOR_CHAVE_MESTRA:-MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
       EMISSOR_TOKEN: ${EMISSOR_TOKEN:-token-emissor-dev}
+      EMISSOR_S3_ENDPOINT: http://s3:7070
+      EMISSOR_S3_BUCKET_XML: ${S3_BUCKET_XML:-nfse-xml-dev}
+      EMISSOR_S3_ACCESS_KEY: ${S3_ACCESS_KEY:-nfse-dev}
+      EMISSOR_S3_SECRET_KEY: ${S3_SECRET_KEY:-nfse-dev-segredo}
+      EMISSOR_S3_LOCK_MODO: GOVERNANCE
+      EMISSOR_S3_RETENCAO_DIAS: "1"
     ports: ["8090:8090"]
     depends_on:
       postgres: { condition: service_healthy }
+      s3-init: { condition: service_completed_successfully }
 
   api:
     build: { context: ., dockerfile: apps/api/Dockerfile }

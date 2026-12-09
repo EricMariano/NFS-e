@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import br.com.nfsesaas.emissor.dps.DpsInvalidaException;
+import br.com.nfsesaas.emissor.emissao.EmissaoException;
+import br.com.nfsesaas.emissor.sefin.CertificadoNaoEncontradoException;
 
 /** Respostas de erro fixas: nunca devolvem mensagem de exceção, que poderia citar dado sensível. */
 @RestControllerAdvice
@@ -29,6 +31,16 @@ public class TratamentoDeErros {
     @ExceptionHandler(DpsInvalidaException.class)
     ResponseEntity<Map<String, Object>> dpsInvalida(DpsInvalidaException e) {
         return ResponseEntity.unprocessableEntity().body(Map.of("codigo", "DPS_INVALIDA", "erros", e.erros()));
+    }
+
+    @ExceptionHandler(EmissaoException.class)
+    ResponseEntity<Map<String, String>> emissao(EmissaoException e) {
+        return ResponseEntity.status(e.status()).body(Map.of("codigo", e.codigo()));
+    }
+
+    @ExceptionHandler(CertificadoNaoEncontradoException.class)
+    ResponseEntity<Map<String, String>> certificadoNaoEncontrado(CertificadoNaoEncontradoException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("codigo", "CERTIFICADO_NAO_ENCONTRADO"));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
