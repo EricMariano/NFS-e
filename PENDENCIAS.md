@@ -14,11 +14,24 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
   A emissão real (F7.3) exige um certificado ICP-Brasil do CNPJ que vai emitir. Os testes automáticos usam certificados falsos e não precisam dele.
   Como: use o A1 da sua empresa (arquivo `.pfx` + senha). Guarde fora do repositório; o `.gitignore` já bloqueia `*.pfx` e `*.p12`.
 
-- [ ] **Confirmar que o CNPJ tem acesso à produção restrita do Emissor Nacional**
-  Sem isso a Sefin rejeita a DPS mesmo com o certificado certo.
-  Como: entre no Emissor Nacional (https://www.nfse.gov.br/EmissorNacional) com o certificado e veja se o município do seu CNPJ aderiu à NFS-e Nacional.
+- [ ] **Confirmar que o município do seu CNPJ tem convênio ativo no Sistema Nacional NFS-e**
+  ME/EPP só emite se o município tiver convênio ativo (rejeições E0037 e E0038), e o local de emissão tem de ser o município do CNPJ (E0041).
+  Como: entre no Emissor Nacional (https://www.nfse.gov.br/EmissorNacional) com o certificado ou consulte o convênio do município no portal da NFS-e.
+
+- [ ] **Confirmar a URL base da API da Sefin na produção restrita e o formato do JSON**
+  O Swagger da Sefin exige certificado de cliente (mTLS), então a pesquisa (F1.1) não conseguiu lê-lo. A URL base pode ser `.../API/SefinNacional` (página oficial) ou `.../SefinNacional` (projetos de terceiros), e o corpo `{"dpsXmlGZipB64": ...}` veio de terceiros. Sem isso, a F1.5 só confirma no primeiro envio real.
+  Como: com o A1 instalado no navegador, abra https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional/docs/index e salve o `swagger.json` (ou `openapi.json`) em `docs/pesquisa/` (fora de qualquer pasta com certificado).
+
+- [ ] **Acompanhar o XSD do Simples para IBS/CBS**
+  A NT 009 descreve campos para o Simples (`regApIBSCBSSN`, `cAtvSN`, `vReceitaBrutaSN`, `gTribSN`, `opSimpNac` 4) que ainda não existem no XSD 1.02. Por enquanto o emissor não os envia; quando o XSD mudar, o emissor precisa de atualização.
+  Como: confira a cada release em https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes e avise quando sair XSD novo.
 
 ## Tributário (conferir com contador)
 
 - [ ] **Validar NBS, cTribNac e cClassTrib dos serviços de TI**
   O sistema exige que o usuário confirme a classificação de cada serviço; os valores do exemplo (NBS 1.1502.20.00, cClassTrib 000001, atividade 09) precisam do aval de um contador antes de uso real.
+  Inclui CST e cIndOp: a amostra da DPS usa CST 000, cClassTrib 000001 e cIndOp 100301, a conferir na tabela de classificação e na calculadora.
+
+- [ ] **Decidir com contador a classificação de exportação do serviço de TI**
+  Para Tomador no exterior, `tribISSQN` 3 com `cPaisResult` (resultado no exterior) ou `tribISSQN` 1 (tributável no município) depende de onde ocorre o resultado do serviço (LC 116/2003). Os CST/cClassTrib de exportação da amostra (410 / 410004) são ilustrativos.
+  Como: leve ao contador o cenário (software sob demanda para tomador no exterior, ME/EPP no Anexo III ou V) e anote `tribISSQN`, `cPaisResult`, CST e cClassTrib.

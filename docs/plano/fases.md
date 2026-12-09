@@ -99,12 +99,13 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 - Aceite: testes com PKCS#12 autoassinado gerado no teste (CNPJ certo, CNPJ errado, vencido, senha errada); teste que captura os logs e prova que a senha não aparece.
 
 ### F1.3 Montagem da DPS e validação por XSD
-- DTO JSON de entrada (prestador, tomador, serviço, valores, tributos IBS/CBS já calculados) → XML da DPS no leiaute vigente, com Id da DPS formado pela regra oficial.
+- DTO JSON de entrada (prestador, tomador, serviço, valores, classificação de IBS/CBS: `indFinal`, `cIndOp`, CST, cClassTrib) → XML da DPS no leiaute vigente (XSD 1.02), com Id da DPS formado pela regra oficial.
+- A DPS 1.02 não leva valores de IBS/CBS: a Sefin calcula e grava na NFS-e (ver `docs/pesquisa/emissao-nfse-nacional.md`). Respeitar as regras do Simples achadas na F1.1 (sem `prest/xNome` e `prest/end`, `regApTribSN` obrigatório, `pTotTribSN`, sem `pAliq` sem retenção).
 - Validação contra o XSD antes de assinar.
 - Aceite: testes com XML de referência (golden file) para tomador PJ nacional e tomador no exterior; teste de XSD inválido.
 
 ### F1.4 Assinatura XMLDSig
-- Assinatura no padrão do manual (F1.1) com o certificado custodiado.
+- Assinatura no padrão do manual (F1.1) com o certificado custodiado. Algoritmo configurável (padrão RSA-SHA1/SHA-1, como no manual), conferindo que o JDK 25 aceita SHA-1 em XMLDSig (pode exigir ajuste de `jdk.xml.dsig.secureValidationPolicy`).
 - Aceite: teste que assina e verifica a assinatura com a chave pública; teste de canonicalização estável.
 
 ### F1.5 Cliente da Sefin Nacional com mTLS
@@ -172,7 +173,7 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 - Aceite: teste de integração com Redis local: mesma linha publicada duas vezes gera um job.
 
 ### F4.3 Job de emissão
-- Calcula IBS/CBS na calculadora do Simples (alíquotas da F3), monta o DTO do emissor, chama `POST /emissoes`, grava chave de acesso, número, chave do objeto e SHA-256; trata rejeição (status `rejeitada` com motivo) e falha transitória (retentativa).
+- Calcula IBS/CBS na calculadora do Simples (alíquotas da F3) para mostrar e guardar a prévia (a DPS leva só a classificação; o valor oficial vem na NFS-e devolvida pela Sefin, que deve ser lido do XML e gravado), monta o DTO do emissor, chama `POST /emissoes`, grava chave de acesso, número, chave do objeto e SHA-256; trata rejeição (status `rejeitada` com motivo) e falha transitória (retentativa).
 - Aceite: testes com calculadora e emissor falsos; reprocessar uma nota emitida não chama o emissor de novo.
 
 ### F4.4 DANFSe e download do XML
