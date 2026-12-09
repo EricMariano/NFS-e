@@ -48,3 +48,24 @@ export function digitosDeDecimal(decimal: string): string {
   const [i = '0', c = ''] = decimal.split('.');
   return digitosDinheiro(`${i}${c.padEnd(2, '0').slice(0, 2)}`);
 }
+
+/** Centavos de um decimal em texto ("-12.3" -> -1230n), sem number. */
+function centavosDeDecimal(decimal: string): bigint {
+  const m = /^(-?)(\d+)(?:\.(\d*))?$/.exec(decimal.trim());
+  if (!m) return 0n;
+  const total = BigInt(`${m[2]}${(m[3] ?? '').padEnd(2, '0').slice(0, 2)}`);
+  return m[1] ? -total : total;
+}
+
+/** Diferença a - b em reais, em texto com 2 casas ("10.00" - "7.50" -> "2.50"); aritmética em BigInt. */
+export function diferencaDecimal(a: string, b: string): string {
+  const c = centavosDeDecimal(a) - centavosDeDecimal(b);
+  const abs = c < 0n ? -c : c;
+  const t = abs.toString().padStart(3, '0');
+  return `${c < 0n ? '-' : ''}${t.slice(0, -2)}.${t.slice(-2)}`;
+}
+
+/** "-12.30" -> "-R$ 12,30". */
+export function formatarReaisComSinal(decimal: string): string {
+  return decimal.startsWith('-') ? `-${formatarReais(decimal.slice(1))}` : formatarReais(decimal);
+}

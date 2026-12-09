@@ -70,3 +70,15 @@ table.grade input { width: 8rem; }
 .avisos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .memoria { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.85rem; color: #3b4350; }
 details.cartao summary { cursor: pointer; font-weight: 600; }
+main:has(.resultado) { max-width: 1000px; }
+.resultado { display: flex; flex-direction: column; gap: 1rem; }
+.so-leitor { position: absolute; left: -9999px; }
+.bloco { display: block; font-weight: 400; }
+table.comparacao td { vertical-align: top; }
+.valor { display: block; font-weight: 600; }
+.origem { display: block; color: #5b6470; font-size: 0.75rem; cursor: help; }
+tr.linha-destaque { background: #f5f6f8; }
+.conclusao { border-color: #1f5fbf; }
+.cartao.secundario { opacity: 0.85; background: #fafafa; }
+.cartao.secundario .par { display: contents; }
+.opcionais { margin-top: 0.6rem; }

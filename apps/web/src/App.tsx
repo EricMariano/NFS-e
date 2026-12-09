@@ -9,6 +9,7 @@ import { Notas } from './paginas/Notas';
 import { NovaNota } from './paginas/NovaNota';
 import { Login } from './paginas/Login';
 import { Prestadores } from './paginas/Prestadores';
+import { Simulador } from './paginas/Simulador';
 import { Servicos } from './paginas/Servicos';
 import { Tomadores } from './paginas/Tomadores';
 
@@ -25,6 +26,7 @@ export function App() {
           <Route path="/notas/:id" element={<NotaDetalhe />} />
           <Route path="/prestadores" element={<Prestadores />} />
           <Route path="/aliquota-efetiva" element={<AliquotaEfetivaPagina />} />
+          <Route path="/simulador" element={<Simulador />} />
           <Route path="/servicos" element={<Servicos />} />
           <Route path="/tomadores" element={<Tomadores />} />
         </Route>
