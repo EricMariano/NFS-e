@@ -123,7 +123,7 @@ public class EmissaoService {
                     : montador.montar(comEmissao(dps, dh)).xml();
             var aberto = certificados.abrir(certId).orElseThrow(CertificadoNaoEncontradoException::new);
             String assinado = assinador.assinar(xml, aberto);
-            return transmitir(r.emissao(), certId, assinado, r.tentativaAnterior());
+            return transmitir(r.emissao(), certId, assinado, r.tentativaAnterior(), dps);
         } catch (RuntimeException e) {
             // Falha inesperada (assinatura, certificado, banco): não deixa a linha presa em ENVIANDO.
             log.error("Falha na emissão idDps={}: {}", idDps, e.getClass().getSimpleName());
@@ -175,7 +175,7 @@ public class EmissaoService {
                 throw new EmissaoException(HttpStatus.CONFLICT, "DPS_CONTEUDO_DIVERGENTE");
             }
             switch (e.status()) {
-                case EMITIDA:
+                case EMITIDA, CONFLITO_NUMERACAO:
                     return new Reivindicacao(Decisao.RESPONDER, e, false);
                 case ENVIANDO:
                     if (e.emAndamento()) {
@@ -208,13 +208,14 @@ public class EmissaoService {
 
     // ---- transmissão ----
 
-    private Emissao transmitir(Emissao e, UUID certId, String assinado, boolean tentativaAnterior) {
+    private Emissao transmitir(Emissao e, UUID certId, String assinado, boolean tentativaAnterior,
+            DpsRequisicao dps) {
         String idDps = e.idDps();
         if (tentativaAnterior) {
             // Pode ter havido envio sem resposta: consulta antes de reenviar.
             ResultadoSefin c = consultarExistente(certId, idDps);
             if (c instanceof NfseObtida n) {
-                return finalizar(e, n);
+                return finalizar(e, n, dps);
             }
             if (c instanceof FalhaTransitoria f) {
                 return falha(idDps, null, f.motivo());
@@ -223,13 +224,13 @@ public class EmissaoService {
         }
         ResultadoSefin r = sefin.enviarDps(certId, assinado);
         if (r instanceof NfseObtida n) {
-            return finalizar(e, n);
+            return finalizar(e, n, null); // resposta direta do nosso POST: não precisa conferir
         }
         if (r instanceof Rejeicao rej) {
             if (rej.duplicada()) {
                 ResultadoSefin c = consultarExistente(certId, idDps);
                 if (c instanceof NfseObtida n) {
-                    return finalizar(e, n);
+                    return finalizar(e, n, dps);
                 }
                 return falha(idDps, rej.erros(), "E0014_SEM_CONSULTA");
             }
@@ -255,9 +256,20 @@ public class EmissaoService {
         return r instanceof NaoEncontrado || r instanceof FalhaTransitoria ? r : new NaoEncontrado();
     }
 
-    /** Objeto primeiro, linha depois. */
-    private Emissao finalizar(Emissao e, NfseObtida n) {
+    /**
+     * Objeto primeiro, linha depois. Com {@code conferir} (nota achada pelo Id, não vinda do nosso
+     * POST), a NFS-e é comparada com a DPS; divergência vira CONFLITO_NUMERACAO, sem tocar no bucket.
+     */
+    private Emissao finalizar(Emissao e, NfseObtida n, DpsRequisicao conferir) {
         String idDps = e.idDps();
+        if (conferir != null) {
+            List<String> campos = ConferenciaNfse.divergencias(n.nfseXml(), idDps, conferir);
+            if (!campos.isEmpty()) {
+                log.warn("CONFLITO_NUMERACAO idDps={} campos={}", idDps, campos);
+                repo.marcarConflitoNumeracao(idDps, String.join(",", campos));
+                return repo.buscar(idDps).orElseThrow();
+            }
+        }
         if (n.chaveAcesso() == null || !CHAVE.matcher(n.chaveAcesso()).matches()) {
             return falha(idDps, null, "CHAVE_DE_ACESSO_INVALIDA");
         }

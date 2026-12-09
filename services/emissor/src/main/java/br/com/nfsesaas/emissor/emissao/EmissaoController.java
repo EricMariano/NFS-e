@@ -19,13 +19,14 @@ public class EmissaoController {
         this.servico = servico;
     }
 
-    /** 200 emitida (nova ou já gravada), 422 rejeitada pela Sefin, 502 falha transitória (retentar). */
+    /** 200 emitida (nova ou já gravada), 422 rejeitada pela Sefin, 409 número já usado por outra nota (DPS_NUMERO_JA_USADO), 502 falha transitória (retentar). */
     @PostMapping("/emissoes")
     public ResponseEntity<EmissaoResposta> emitir(@RequestBody EmissaoRequisicao requisicao) {
         Emissao e = servico.emitir(requisicao);
         HttpStatus status = switch (e.status()) {
             case EMITIDA -> HttpStatus.OK;
             case REJEITADA -> HttpStatus.UNPROCESSABLE_ENTITY;
+            case CONFLITO_NUMERACAO -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_GATEWAY;
         };
         return ResponseEntity.status(status).body(EmissaoResposta.de(e));

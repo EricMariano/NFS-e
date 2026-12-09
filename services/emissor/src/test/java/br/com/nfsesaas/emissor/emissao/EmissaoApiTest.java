@@ -119,17 +119,45 @@ class EmissaoApiTest extends TesteBase {
     }
 
     private static String nfseXml(long numero) {
+        return nfseXml(numero, "10000.00", "11222333000181");
+    }
+
+    /** NFS-e com a DPS embutida, como a Sefin devolve; vServ e Tomador variam para os testes de conflito. */
+    private static String nfseXml(long numero, String vServ, String tomaCnpj) {
         return "<NFSe xmlns=\"http://www.sped.fazenda.gov.br/nfse\" versao=\"1.02\"><infNFSe Id=\"NFS" + chave(numero)
-                + "\"><nNFSe>" + numero + "</nNFSe><dhProc>2026-12-09T10:00:05-03:00</dhProc></infNFSe></NFSe>";
+                + "\"><nNFSe>" + numero + "</nNFSe><dhProc>2026-12-09T10:00:05-03:00</dhProc>"
+                + "<emit><CNPJ>" + CNPJ + "</CNPJ><xNome>Prestador</xNome></emit>"
+                + "<DPS versao=\"1.02\"><infDPS Id=\"" + idDps(numero) + "\"><serie>1</serie><nDPS>" + numero + "</nDPS>"
+                + "<dCompet>2026-12-09</dCompet><prest><CNPJ>" + CNPJ + "</CNPJ></prest>"
+                + "<toma><CNPJ>" + tomaCnpj + "</CNPJ><xNome>Cliente</xNome></toma>"
+                + "<serv><cServ><cTribNac>010101</cTribNac></cServ></serv>"
+                + "<valores><vServPrest><vServ>" + vServ + "</vServ></vServPrest></valores></infDPS></DPS></infNFSe></NFSe>";
     }
 
     private static String sucesso(long numero) {
+        return sucesso(nfseXml(numero), numero);
+    }
+
+    private static String sucesso(String xml, long numero) {
         try {
             return "{\"chaveAcesso\":\"" + chave(numero) + "\",\"nfseXmlGZipB64\":\""
-                    + ServidorSefinFalso.gzipB64(nfseXml(numero)) + "\"}";
+                    + ServidorSefinFalso.gzipB64(xml) + "\"}";
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Sefin que já tem a nota (achada pelo Id) com o XML dado; POST responde E0014. */
+    private static java.util.function.Function<ServidorSefinFalso.Requisicao, Resposta> sefinComNota(long n, String xml) {
+        return r -> {
+            if (r.metodo().equals("POST")) {
+                return new Resposta(400, "{\"erros\":[{\"codigo\":\"E0014\",\"descricao\":\"DPS duplicada\"}]}");
+            }
+            if (r.caminho().contains("/dps/")) {
+                return new Resposta(200, "{\"chaveAcesso\":\"" + chave(n) + "\"}");
+            }
+            return r.caminho().endsWith("/nfse/" + chave(n)) ? new Resposta(200, sucesso(xml, n)) : new Resposta(404, "");
+        };
     }
 
     private static long novoNumero() {
@@ -346,6 +374,84 @@ class EmissaoApiTest extends TesteBase {
         assertThat(res.getResponse().getStatus()).isEqualTo(409);
         assertThat(corpo(res).get("codigo").asString()).isEqualTo("DPS_CONTEUDO_DIVERGENTE");
         assertThat(SEFIN.requisicoes).isEmpty();
+    }
+
+    @Test
+    void notaAchadaPorE0014IgualADpsEAceita() throws Exception {
+        long n = novoNumero();
+        SEFIN.roteador = sefinComNota(n, nfseXml(n, "10000", "11222333000181")); // 10000 == 10000.00
+
+        var res = emitir(dps(n));
+
+        assertThat(res.getResponse().getStatus()).isEqualTo(200);
+        assertThat(corpo(res).get("status").asString()).isEqualTo("EMITIDA");
+        assertThat(repo.buscar(idDps(n)).orElseThrow().chaveObjeto()).isNotNull();
+    }
+
+    @Test
+    void notaAchadaComValorDiferenteViraConflitoSemGravarNoBucket() throws Exception {
+        long n = novoNumero();
+        SEFIN.roteador = sefinComNota(n, nfseXml(n, "555.00", "11222333000181"));
+
+        var res = emitir(dps(n));
+
+        assertThat(res.getResponse().getStatus()).isEqualTo(409);
+        var j = corpo(res);
+        assertThat(j.get("status").asString()).isEqualTo("CONFLITO_NUMERACAO");
+        assertThat(j.get("codigo").asString()).isEqualTo("DPS_NUMERO_JA_USADO");
+        assertThat(j.get("camposDivergentes").size()).isEqualTo(1);
+        assertThat(j.get("camposDivergentes").get(0).asString()).isEqualTo("valores.valorServico");
+        assertThat(res.getResponse().getContentAsString()).doesNotContain("555").doesNotContain("11222333000181");
+        org.mockito.Mockito.verify(armazenamento, org.mockito.Mockito.never()).gravar(any(), any(), any());
+        var e = repo.buscar(idDps(n)).orElseThrow();
+        assertThat(e.status()).isEqualTo(StatusEmissao.CONFLITO_NUMERACAO);
+        assertThat(e.chaveObjeto()).isNull();
+        assertThat(consultaGet("/emissoes/" + idDps(n) + "/xml").getResponse().getStatus()).isEqualTo(404);
+    }
+
+    @Test
+    void notaAchadaComTomadorDiferenteViraConflito() throws Exception {
+        long n = novoNumero();
+        SEFIN.roteador = sefinComNota(n, nfseXml(n, "10000.00", "99888777000155"));
+
+        var res = emitir(dps(n));
+
+        assertThat(res.getResponse().getStatus()).isEqualTo(409);
+        assertThat(corpo(res).get("codigo").asString()).isEqualTo("DPS_NUMERO_JA_USADO");
+        assertThat(corpo(res).get("camposDivergentes").get(0).asString()).isEqualTo("tomador.documento");
+        assertThat(res.getResponse().getContentAsString()).doesNotContain("99888777000155");
+    }
+
+    @Test
+    void retomadaQueAchaNotaDeOutraOperacaoViraConflito() throws Exception {
+        long n = novoNumero();
+        SEFIN.roteador = r -> new Resposta(503, "x");
+        emitir(dps(n));
+
+        SEFIN.requisicoes.clear();
+        SEFIN.roteador = sefinComNota(n, nfseXml(n, "1.00", "11222333000181"));
+        var res = emitir(dps(n));
+
+        assertThat(res.getResponse().getStatus()).isEqualTo(409);
+        assertThat(envios()).isZero();
+        assertThat(repo.buscar(idDps(n)).orElseThrow().chaveObjeto()).isNull();
+    }
+
+    @Test
+    void repeticaoDeConflitoDevolveOMesmoSemChamarASefin() throws Exception {
+        long n = novoNumero();
+        SEFIN.roteador = sefinComNota(n, nfseXml(n, "555.00", "11222333000181"));
+        var primeira = emitir(dps(n));
+        SEFIN.requisicoes.clear();
+
+        var segunda = emitir(dps(n));
+
+        assertThat(segunda.getResponse().getStatus()).isEqualTo(409);
+        assertThat(corpo(segunda).get("codigo").asString()).isEqualTo("DPS_NUMERO_JA_USADO");
+        assertThat(corpo(segunda).get("camposDivergentes")).isEqualTo(corpo(primeira).get("camposDivergentes"));
+        assertThat(SEFIN.requisicoes).isEmpty();
+        assertThat(consultaGet("/emissoes/" + idDps(n)).getResponse().getStatus()).isEqualTo(200);
+        assertThat(corpo(consultaGet("/emissoes/" + idDps(n))).get("status").asString()).isEqualTo("CONFLITO_NUMERACAO");
     }
 
     @Test

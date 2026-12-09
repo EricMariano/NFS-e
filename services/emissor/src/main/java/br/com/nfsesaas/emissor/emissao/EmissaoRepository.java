@@ -16,7 +16,7 @@ public class EmissaoRepository {
             chave_objeto, sha256, erros_sefin::text AS erros_sefin, ultimo_erro, tentativas,
             (status = 'ENVIANDO' AND enviando_desde IS NOT NULL
                 AND enviando_desde > now() - (:lease * interval '1 second')) AS em_andamento,
-            criado_em, atualizado_em, emitida_em
+            criado_em, atualizado_em, emitida_em, campos_divergentes
             """;
 
     private final JdbcClient jdbc;
@@ -62,6 +62,15 @@ public class EmissaoRepository {
                 .param("objeto", chaveObjeto).param("sha", sha256).update();
     }
 
+    /** Nota achada pelo Id não confere com a DPS: definitivo, sem objeto no bucket. */
+    public void marcarConflitoNumeracao(String idDps, String camposDivergentes) {
+        jdbc.sql("""
+                UPDATE emissoes SET status = 'CONFLITO_NUMERACAO', campos_divergentes = :campos,
+                    erros_sefin = NULL, ultimo_erro = 'DPS_NUMERO_JA_USADO', enviando_desde = NULL,
+                    atualizado_em = now() WHERE id_dps = :id
+                """).param("id", idDps).param("campos", camposDivergentes).update();
+    }
+
     public void marcarRejeitada(String idDps, String errosJson, String ultimoErro) {
         marcarSemResultado(idDps, StatusEmissao.REJEITADA, errosJson, ultimoErro);
     }
@@ -85,6 +94,7 @@ public class EmissaoRepository {
                 rs.getString("chave_acesso"), rs.getString("numero"), rs.getString("chave_objeto"),
                 rs.getString("sha256"), rs.getString("erros_sefin"), rs.getString("ultimo_erro"),
                 rs.getInt("tentativas"), rs.getBoolean("em_andamento"), rs.getObject("criado_em", OffsetDateTime.class),
-                rs.getObject("atualizado_em", OffsetDateTime.class), rs.getObject("emitida_em", OffsetDateTime.class));
+                rs.getObject("atualizado_em", OffsetDateTime.class), rs.getObject("emitida_em", OffsetDateTime.class),
+                rs.getString("campos_divergentes"));
     }
 }

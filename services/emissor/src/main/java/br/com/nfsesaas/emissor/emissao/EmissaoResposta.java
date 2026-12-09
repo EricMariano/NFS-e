@@ -12,7 +12,10 @@ import tools.jackson.databind.json.JsonMapper;
 public record EmissaoResposta(String idDps, StatusEmissao status, UUID certificadoId, String chaveAcesso,
         String numero, String chaveObjeto, String sha256, List<ErroSefin> errosSefin, String ultimoErro,
         int tentativas, OffsetDateTime dhEmi, OffsetDateTime criadoEm, OffsetDateTime atualizadoEm,
-        OffsetDateTime emitidaEm) {
+        OffsetDateTime emitidaEm, String codigo, List<String> camposDivergentes) {
+
+    /** Código fixo do 409 quando o número da DPS já foi usado por outra operação. */
+    public static final String CODIGO_CONFLITO = "DPS_NUMERO_JA_USADO";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -22,6 +25,8 @@ public record EmissaoResposta(String idDps, StatusEmissao status, UUID certifica
                 });
         return new EmissaoResposta(e.idDps(), e.status(), e.certificadoId(), e.chaveAcesso(), e.numero(),
                 e.chaveObjeto(), e.sha256(), erros, e.ultimoErro(), e.tentativas(), e.dhEmi(), e.criadoEm(),
-                e.atualizadoEm(), e.emitidaEm());
+                e.atualizadoEm(), e.emitidaEm(),
+                e.status() == StatusEmissao.CONFLITO_NUMERACAO ? CODIGO_CONFLITO : null,
+                e.camposDivergentes() == null ? List.of() : List.of(e.camposDivergentes().split(",")));
     }
 }
