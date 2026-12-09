@@ -101,3 +101,18 @@ export class PrestadorDto {
 export class IdParams {
   @IsUUID() id!: string;
 }
+
+/** Campo de texto do multipart de upload do certificado (o arquivo vai em `arquivo`, lido pelo multer). */
+export class EnviarCertificadoDto {
+  @ApiProperty({ format: 'password', maxLength: 256, description: 'Senha do arquivo; repassada ao emissor e nunca guardada nem registrada na API.' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(256)
+  senha!: string;
+}
+
+/** Só para o OpenAPI: forma completa do multipart. */
+export class EnviarCertificadoMultipartDto extends EnviarCertificadoDto {
+  @ApiProperty({ type: 'string', format: 'binary', description: 'PKCS#12 (.pfx/.p12) do certificado A1, até 256 KB.' })
+  arquivo!: unknown;
+}

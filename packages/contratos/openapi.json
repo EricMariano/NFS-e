@@ -384,6 +384,59 @@
           "prestadores"
         ]
       }
+    },
+    "/prestadores/{id}/certificado": {
+      "post": {
+        "description": "Multipart (`arquivo`, `senha`). O arquivo é repassado ao emissor em memória, que confere o CNPJ e o guarda cifrado; aqui ficam só id, titular e validade. Substitui o certificado anterior.",
+        "operationId": "PrestadoresController_enviarCertificado",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/EnviarCertificadoMultipartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestadorDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Arquivo ou senha ausentes."
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta."
+          },
+          "413": {
+            "description": "Arquivo maior que 256 KB."
+          },
+          "422": {
+            "description": "Certificado recusado pelo emissor. Campo `codigo`: ARQUIVO_OU_SENHA_INVALIDO, SEM_CHAVE_PRIVADA, CNPJ_NAO_ENCONTRADO, CNPJ_DIVERGENTE, VENCIDO, AINDA_NAO_VALIDO."
+          },
+          "502": {
+            "description": "Emissor indisponível."
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Envia o certificado A1 do Prestador.",
+        "tags": [
+          "prestadores"
+        ]
+      }
     }
   },
   "info": {
@@ -1271,6 +1324,26 @@
             "description": "regApTribSN: 1 = federais e ISSQN pelo Simples; 2 = ISSQN pela NFS-e (legislação municipal); 3 = ambos fora do Simples."
           }
         }
+      },
+      "EnviarCertificadoMultipartDto": {
+        "type": "object",
+        "properties": {
+          "senha": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 256,
+            "description": "Senha do arquivo; repassada ao emissor e nunca guardada nem registrada na API."
+          },
+          "arquivo": {
+            "type": "string",
+            "format": "binary",
+            "description": "PKCS#12 (.pfx/.p12) do certificado A1, até 256 KB."
+          }
+        },
+        "required": [
+          "senha",
+          "arquivo"
+        ]
       }
     }
   }

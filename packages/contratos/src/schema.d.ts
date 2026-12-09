@@ -160,6 +160,26 @@ export interface paths {
         patch: operations["PrestadoresController_atualizar"];
         trace?: never;
     };
+    "/prestadores/{id}/certificado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envia o certificado A1 do Prestador.
+         * @description Multipart (`arquivo`, `senha`). O arquivo é repassado ao emissor em memória, que confere o CNPJ e o guarda cifrado; aqui ficam só id, titular e validade. Substitui o certificado anterior.
+         */
+        post: operations["PrestadoresController_enviarCertificado"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -507,6 +527,18 @@ export interface components {
              */
             regApTribSN: 1 | 2 | 3;
         };
+        EnviarCertificadoMultipartDto: {
+            /**
+             * Format: password
+             * @description Senha do arquivo; repassada ao emissor e nunca guardada nem registrada na API.
+             */
+            senha: string;
+            /**
+             * Format: binary
+             * @description PKCS#12 (.pfx/.p12) do certificado A1, até 256 KB.
+             */
+            arquivo: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -834,6 +866,64 @@ export interface operations {
             };
             /** @description Não existe ou é de outra conta. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PrestadoresController_enviarCertificado: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["EnviarCertificadoMultipartDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestadorDto"];
+                };
+            };
+            /** @description Arquivo ou senha ausentes. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Arquivo maior que 256 KB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Certificado recusado pelo emissor. Campo `codigo`: ARQUIVO_OU_SENHA_INVALIDO, SEM_CHAVE_PRIVADA, CNPJ_NAO_ENCONTRADO, CNPJ_DIVERGENTE, VENCIDO, AINDA_NAO_VALIDO. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Emissor indisponível. */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

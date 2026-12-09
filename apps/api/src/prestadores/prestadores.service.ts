@@ -2,6 +2,8 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { and, asc, eq } from 'drizzle-orm';
 import { DB, type Db } from '../db/db.module.js';
 import { prestadores } from '../db/schema.js';
+import { EmissorClient } from '../emissor/emissor.client.js';
+import { traduzirErroEmissor } from '../emissor/erros.js';
 import type { AtualizarPrestadorDto, CriarPrestadorDto, PrestadorDto } from './dto.js';
 
 type Linha = typeof prestadores.$inferSelect;
@@ -28,10 +30,16 @@ const paraDto = (p: Linha): PrestadorDto => ({
 const violouUnicidade = (e: unknown) =>
   [e, (e as { cause?: unknown })?.cause].some((x) => (x as { code?: string } | undefined)?.code === '23505');
 
+/** O emissor aceita até 256 KB (ADR 0009). */
+export const LIMITE_CERTIFICADO_BYTES = 256 * 1024;
+
 /** Toda consulta filtra por `contaId` (ADR 0008); Prestador de outra conta é 404. */
 @Injectable()
 export class PrestadoresService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly emissor: EmissorClient,
+  ) {}
 
   async criar(contaId: string, dto: CriarPrestadorDto) {
     try {
@@ -87,5 +95,31 @@ export class PrestadoresService {
   async remover(contaId: string, id: string) {
     const r = await this.db.delete(prestadores).where(and(eq(prestadores.id, id), eq(prestadores.contaId, contaId))).returning({ id: prestadores.id });
     if (r.length === 0) throw new NotFoundException('Prestador não encontrado.');
+  }
+
+  /**
+   * Repassa o PKCS#12 ao emissor com o CNPJ do Prestador como esperado e guarda só os
+   * metadados. Arquivo e senha ficam em variáveis locais: nunca em disco, log ou erro.
+   */
+  async enviarCertificado(contaId: string, id: string, arquivo: Buffer, senha: string) {
+    const prestador = await this.obter(contaId, id);
+    let meta;
+    try {
+      meta = await this.emissor.cadastrarCertificado(arquivo, senha, prestador.cnpj);
+    } catch (e) {
+      throw traduzirErroEmissor(e);
+    }
+    const [p] = await this.db
+      .update(prestadores)
+      .set({
+        certificadoId: meta.id,
+        certificadoTitular: meta.titular,
+        certificadoValidoAte: new Date(meta.validadeFim),
+        atualizadoEm: new Date(),
+      })
+      .where(and(eq(prestadores.id, id), eq(prestadores.contaId, contaId)))
+      .returning();
+    if (!p) throw new NotFoundException('Prestador não encontrado.');
+    return paraDto(p);
   }
 }

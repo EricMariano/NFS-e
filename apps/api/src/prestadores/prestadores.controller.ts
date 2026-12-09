@@ -1,10 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
-  ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags,
+  ApiBadGatewayResponse, ApiBadRequestResponse, ApiConflictResponse, ApiConsumes, ApiBody, ApiPayloadTooLargeResponse, ApiUnprocessableEntityResponse, ApiCookieAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags,
 } from '@nestjs/swagger';
 import { ContaId } from '../auth/sessao.js';
-import { AtualizarPrestadorDto, CriarPrestadorDto, IdParams, PrestadorDto } from './dto.js';
-import { PrestadoresService } from './prestadores.service.js';
+import { AtualizarPrestadorDto, CriarPrestadorDto, EnviarCertificadoDto, EnviarCertificadoMultipartDto, IdParams, PrestadorDto } from './dto.js';
+import { LIMITE_CERTIFICADO_BYTES, PrestadoresService } from './prestadores.service.js';
 
 @ApiTags('prestadores')
 @ApiCookieAuth('sessao')
@@ -51,5 +52,33 @@ export class PrestadoresController {
   @HttpCode(204)
   remover(@ContaId() contaId: string, @Param() { id }: IdParams) {
     return this.servico.remover(contaId, id);
+  }
+
+  @ApiOperation({
+    summary: 'Envia o certificado A1 do Prestador.',
+    description:
+      'Multipart (`arquivo`, `senha`). O arquivo é repassado ao emissor em memória, que confere o CNPJ e o guarda cifrado; aqui ficam só id, titular e validade. Substitui o certificado anterior.',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: EnviarCertificadoMultipartDto })
+  @ApiCreatedResponse({ type: PrestadorDto })
+  @ApiBadRequestResponse({ description: 'Arquivo ou senha ausentes.' })
+  @ApiNotFoundResponse({ description: 'Não existe ou é de outra conta.' })
+  @ApiPayloadTooLargeResponse({ description: 'Arquivo maior que 256 KB.' })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'Certificado recusado pelo emissor. Campo `codigo`: ARQUIVO_OU_SENHA_INVALIDO, SEM_CHAVE_PRIVADA, CNPJ_NAO_ENCONTRADO, CNPJ_DIVERGENTE, VENCIDO, AINDA_NAO_VALIDO.',
+  })
+  @ApiBadGatewayResponse({ description: 'Emissor indisponível.' })
+  @Post(':id/certificado')
+  @UseInterceptors(FileInterceptor('arquivo', { limits: { fileSize: LIMITE_CERTIFICADO_BYTES, files: 1, fields: 4 } })) // armazenamento em memória (padrão do multer)
+  enviarCertificado(
+    @ContaId() contaId: string,
+    @Param() { id }: IdParams,
+    @Body() dto: EnviarCertificadoDto,
+    @UploadedFile() arquivo: { buffer: Buffer } | undefined,
+  ) {
+    if (!arquivo?.buffer?.length) throw new BadRequestException('Envie o arquivo do certificado no campo "arquivo".');
+    return this.servico.enviarCertificado(contaId, id, arquivo.buffer, dto.senha);
   }
 }

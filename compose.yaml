@@ -102,11 +102,14 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-nfse}:${POSTGRES_PASSWORD:-nfse}@postgres:5432/${POSTGRES_DB:-nfse}
       CALCULADORA_SIMPLES_URL: http://calculadora-simples:8082/api
       CALCULADORA_REGULAR_URL: http://calculadora-regular:8080/api
+      EMISSOR_URL: http://emissor:8090/api
+      EMISSOR_TOKEN: ${EMISSOR_TOKEN:-token-emissor-dev}
     ports: ["3000:3000"]
     depends_on:
       postgres: { condition: service_healthy }
       calculadora-simples: { condition: service_healthy }
       calculadora-regular: { condition: service_healthy }
+      emissor: { condition: service_started }
     profiles: [apps]
 
   web:
