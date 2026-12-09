@@ -60,6 +60,19 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
   A NT 009 descreve campos para o Simples (`regApIBSCBSSN`, `cAtvSN`, `vReceitaBrutaSN`, `gTribSN`, `opSimpNac` 4) que ainda não existem no XSD 1.02. Por enquanto o emissor não os envia; quando o XSD mudar, o emissor precisa de atualização.
   Como: confira a cada release em https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/atualizacoes-e-implantacoes e avise quando sair XSD novo.
 
+- [ ] **Rodar o roteiro de ponta a ponta na produção restrita (F7.3)**
+  Único jeito de confirmar de verdade a URL base, o formato do Id, o algoritmo de assinatura e a adoção após E0014. Depende do seu certificado A1. Passo a passo e erros comuns em `docs/runbook-producao-restrita.md`.
+  Checklist:
+  - [ ] Pré-requisitos dos itens acima prontos (certificado, convênio do município, série exclusiva).
+  - [ ] Ambiente de pé: `docker compose --profile apps up -d`.
+  - [ ] Ensaio: `E2E_EMAIL=... E2E_SENHA=... scripts/e2e-producao-restrita.sh --seco`.
+  - [ ] Rodada completa (comando abaixo): nota `emitida`, XML e DANFSe em `./e2e-saida`.
+  - [ ] Se E0714: `EMISSOR_ASSINATURA_ALGORITMO=rsa-sha256` e repetir; se 404 na Sefin: trocar `EMISSOR_SEFIN_URL` (sem `/API`).
+  - [ ] Reenvio da DPS: `--reenviar-dps` (E0014 tratado, mesma chave de acesso).
+  - [ ] Registrar em `docs/pesquisa/emissao-nfse-nacional.md` a URL, o formato do Id e o algoritmo que funcionaram, e fixar as variáveis do emissor.
+  Comando:
+  `E2E_EMAIL=teste@exemplo.com.br E2E_SENHA=... CERT_PFX=$HOME/certs/empresa.pfx CERT_SENHA=... E2E_CNPJ=<cnpj> E2E_MUNICIPIO=<ibge> E2E_RAZAO_SOCIAL="<razão>" E2E_SERIE_DPS=<série exclusiva> scripts/e2e-producao-restrita.sh [--reenviar-dps]`
+
 ## Tributário (conferir com contador)
 
 - [ ] **Validar NBS, cTribNac e cClassTrib dos serviços de TI**
