@@ -6,12 +6,13 @@ import { PrestadoresService } from '../prestadores/prestadores.service.js';
 import { ServicosService } from '../servicos/servicos.service.js';
 import { TomadoresService } from '../tomadores/tomadores.service.js';
 import type { CriarNotaDto, FotografiaNotaDto, ListarNotasQuery, NotaDetalheDto, NotaDto, OrigemNota, PaginaNotasDto, StatusNota } from './dto.js';
+import { CANAL_OUTBOX } from '../fila/config.js';
 import { montarIdDps } from './id-dps.js';
 import { dataValida, hojeNoBrasil, normalizarValor } from './regras.js';
 
 type Linha = typeof notas.$inferSelect;
 
-/** Tipo do evento do outbox que o publicador (F4.2) transforma em job de emissão. */
+/** Tipo do evento do outbox que o publicador do worker (F4.2) transforma em job de emissão. */
 export const OUTBOX_EMITIR_NFSE = 'emitir_nfse';
 
 const paraDto = (n: Linha): NotaDto => ({
@@ -87,11 +88,11 @@ export class NotasService {
     const serie = prestador.serieDps;
 
     const criada = await this.gravar(async () => this.db.transaction(async (tx) => {
-      // Incremento atômico: o upsert trava a linha até o commit, serializando quem concorre;
+      // Numeração por CNPJ + série, global (a Sefin identifica a DPS assim). Incremento atômico: o upsert trava a linha até o commit, serializando quem concorre;
       // o rollback desfaz o incremento (sem buracos).
       const r = await tx.execute<{ numero: string }>(sql`
-        insert into ${seriesDps} (prestador_id, serie, proximo_numero) values (${prestador.id}, ${serie}, 2)
-        on conflict (prestador_id, serie) do update set proximo_numero = ${seriesDps.proximoNumero} + 1
+        insert into ${seriesDps} (cnpj, serie, proximo_numero) values (${prestador.cnpj}, ${serie}, 2)
+        on conflict (cnpj, serie) do update set proximo_numero = ${seriesDps.proximoNumero} + 1
         returning proximo_numero - 1 as numero`);
       const numero = Number(r.rows[0]!.numero);
       const idDps = montarIdDps({ codigoMunicipio: prestador.codigoMunicipio, cnpj: prestador.cnpj, serie, numero });
@@ -121,6 +122,8 @@ export class NotasService {
         chaveAgregacao: idDps,
         payload: { notaId: n!.id, contaId, idDps },
       });
+      // Acorda o publicador do worker; o NOTIFY só é entregue se a transação confirmar.
+      await tx.execute(sql`select pg_notify(${CANAL_OUTBOX}, ${idDps})`);
       return n!;
     }));
     return { ...paraDto(criada), fotografia };

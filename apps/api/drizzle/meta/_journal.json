@@ -43,6 +43,13 @@
       "when": 1796802469265,
       "tag": "0005_notas",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796802781516,
+      "tag": "0006_series_dps_por_cnpj",
+      "breakpoints": true
     }
   ]
 }

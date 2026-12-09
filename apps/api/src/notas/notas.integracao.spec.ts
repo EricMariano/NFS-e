@@ -101,9 +101,9 @@ describe('notas (integração)', () => {
   }
 
   /** Conta com Prestador (certificado válido, gravado direto: o upload real é do emissor), Serviço confirmado e Tomador. */
-  async function cenario(extra: { certificado?: 'ok' | 'sem' | 'vencido'; confirmar?: boolean; serieDps?: number } = {}) {
+  async function cenario(extra: { certificado?: 'ok' | 'sem' | 'vencido'; confirmar?: boolean; serieDps?: number; cnpj?: string } = {}) {
     const { cookie } = await novaConta();
-    const cnpj = cnpjNovo();
+    const cnpj = extra.cnpj ?? cnpjNovo();
     const p = await chamar('/prestadores', { metodo: 'POST', cookie, corpo: { ...prestadorValido, cnpj, ...(extra.serieDps ? { serieDps: extra.serieDps } : {}) } });
     expect(p.status).toBe(201);
     const cert = extra.certificado ?? 'ok';
@@ -169,8 +169,24 @@ describe('notas (integração)', () => {
     const numeros = criadas.map((n) => n.numero).sort((a, b) => a - b);
     expect(numeros).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
     expect(new Set(criadas.map((n) => n.idDps)).size).toBe(20);
-    const [s] = await banco.db.select().from(seriesDps).where(eq(seriesDps.prestadorId, c.prestadorId));
+    const [s] = await banco.db.select().from(seriesDps).where(eq(seriesDps.cnpj, c.cnpj));
     expect(s!.proximoNumero).toBe(21);
+  });
+
+  it('mesmo CNPJ em contas diferentes divide a sequência e nunca repete o Id da DPS', async (ctx) => {
+    if (!noAr) ctx.skip();
+    const cnpj = cnpjNovo();
+    const a = await cenario({ cnpj });
+    const b = await cenario({ cnpj });
+    expect(a.prestadorId).not.toBe(b.prestadorId);
+    const rs = await Promise.all(
+      Array.from({ length: 10 }, (_, i) => chamar('/notas', { metodo: 'POST', cookie: (i % 2 ? a : b).cookie, corpo: corpoNota(i % 2 ? a : b) })),
+    );
+    expect(rs.map((r) => r.status)).toEqual(Array(10).fill(201));
+    expect(rs.map((r) => r.corpo.numero).sort((x: number, y: number) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(new Set(rs.map((r) => r.corpo.idDps)).size).toBe(10);
+    const [s] = await banco.db.select().from(seriesDps).where(eq(seriesDps.cnpj, cnpj));
+    expect(s!.proximoNumero).toBe(11);
   });
 
   it('numeração concorrente também pela API HTTP', async (ctx) => {
@@ -207,7 +223,7 @@ describe('notas (integração)', () => {
     }
     const doPrestador = await banco.db.select().from(notas).where(eq(notas.prestadorId, c.prestadorId));
     expect(doPrestador).toHaveLength(0);
-    expect(await banco.db.select().from(seriesDps).where(eq(seriesDps.prestadorId, c.prestadorId))).toHaveLength(0);
+    expect(await banco.db.select().from(seriesDps).where(eq(seriesDps.cnpj, c.cnpj))).toHaveLength(0);
     // sem buraco: a próxima nota é a número 1
     const ok = await chamar('/notas', { metodo: 'POST', cookie: c.cookie, corpo: corpoNota(c) });
     expect(ok.status).toBe(201);

@@ -206,21 +206,23 @@ export const tomadores = pgTable(
 );
 
 /**
- * Próximo número da DPS por Prestador e série. O incremento é um único
- * `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` dentro da transação que grava a nota:
- * o lock da linha serializa quem concorre e o rollback desfaz o incremento (sem buracos).
+ * Próximo número da DPS por CNPJ do Prestador e série (global, não por conta nem por
+ * Prestador): a Sefin identifica a DPS por município, CNPJ, série e número, então dois
+ * Prestadores com o mesmo CNPJ em contas diferentes dividem a mesma sequência.
+ * O incremento é um único `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` dentro da
+ * transação que grava a nota: o lock da linha serializa quem concorre e o rollback
+ * desfaz o incremento (sem buracos).
  */
 export const seriesDps = pgTable(
   'series_dps',
   {
-    prestadorId: uuid('prestador_id')
-      .notNull()
-      .references(() => prestadores.id, { onDelete: 'cascade' }),
+    cnpj: text('cnpj').notNull(),
     serie: smallint('serie').notNull(),
     proximoNumero: bigint('proximo_numero', { mode: 'number' }).notNull().default(1),
   },
   (t) => [
-    primaryKey({ columns: [t.prestadorId, t.serie] }),
+    primaryKey({ columns: [t.cnpj, t.serie] }),
+    check('series_dps_cnpj_ck', sql`${t.cnpj} ~ '^[0-9A-Z]{14}$'`),
     check('series_dps_serie_ck', sql`${t.serie} between 0 and 49999`),
     check('series_dps_proximo_ck', sql`${t.proximoNumero} between 1 and 1000000000000000`),
   ],

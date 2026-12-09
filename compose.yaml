@@ -119,6 +119,26 @@ services:
       emissor: { condition: service_started }
     profiles: [apps]
 
+  # Mesma imagem da API, outro comando: publica o outbox e consome a fila `emissao` (ADR 0004).
+  # Não abre porta; a API HTTP não processa jobs.
+  worker:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: nfse/api:dev
+    command: ["node", "dist/worker.js"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-nfse}:${POSTGRES_PASSWORD:-nfse}@postgres:5432/${POSTGRES_DB:-nfse}
+      REDIS_URL: redis://redis:6379
+      CALCULADORA_SIMPLES_URL: http://calculadora-simples:8082/api
+      EMISSOR_URL: http://emissor:8090/api
+      EMISSOR_TOKEN: ${EMISSOR_TOKEN:-token-emissor-dev}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      calculadora-simples: { condition: service_healthy }
+      emissor: { condition: service_started }
+    stop_grace_period: 30s
+    profiles: [apps]
+
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     image: nfse/web:dev

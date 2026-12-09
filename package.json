@@ -5,6 +5,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "dev:api": "pnpm --filter @nfse/api dev",
+    "dev:worker": "pnpm --filter @nfse/api dev:worker",
     "dev:web": "pnpm --filter @nfse/web dev",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
