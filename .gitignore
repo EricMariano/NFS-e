@@ -1,0 +1,16 @@
+node_modules/
+dist/
+target/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Certificados nunca entram no repositório
+*.pfx
+*.p12
+*.pem
+*.key
+certs/

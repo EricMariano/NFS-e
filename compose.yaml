@@ -1,0 +1,111 @@
+# Ambiente local. Portas de host fora das padrão para não colidir com outros projetos.
+#   pnpm infra:up                         → infraestrutura + sidecars (api e web rodam com pnpm dev)
+#   docker compose --profile apps up -d   → tudo em containers
+name: nfse
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nfse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nfse}
+      POSTGRES_DB: ${POSTGRES_DB:-nfse}
+    ports: ["5433:5432"]
+    volumes: [postgres:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  # BullMQ exige noeviction; appendonly evita perder jobs ao reiniciar (ADR 0004).
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["6380:6379"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  # S3 local com Object Lock e versionamento (ADR 0006). Substitui o MinIO,
+  # cujas imagens comunitárias saíram do Docker Hub.
+  s3:
+    image: versity/versitygw:v1.12.0
+    command: ["posix", "--versioning-dir", "/versoes", "/dados"]
+    environment:
+      ROOT_ACCESS_KEY: ${S3_ACCESS_KEY:-nfse-dev}
+      ROOT_SECRET_KEY: ${S3_SECRET_KEY:-nfse-dev-segredo}
+    ports: ["7070:7070"]
+    volumes: [s3-dados:/dados, s3-versoes:/versoes]
+
+  # Cria o bucket de XMLs de desenvolvimento com Object Lock em modo GOVERNANCE.
+  # Compliance é irreversível e fica só em produção (ADR 0006).
+  s3-init:
+    image: amazon/aws-cli:latest
+    depends_on: [s3]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-nfse-dev}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-nfse-dev-segredo}
+      AWS_DEFAULT_REGION: us-east-1
+      BUCKET: ${S3_BUCKET_XML:-nfse-xml-dev}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        S3="aws --endpoint-url http://s3:7070 s3api"
+        for i in $$(seq 1 30); do $$S3 list-buckets >/dev/null 2>&1 && break; sleep 1; done
+        if $$S3 head-bucket --bucket "$$BUCKET" 2>/dev/null; then echo "bucket $$BUCKET já existe"; exit 0; fi
+        $$S3 create-bucket --bucket "$$BUCKET" --object-lock-enabled-for-bucket &&
+        $$S3 put-object-lock-configuration --bucket "$$BUCKET" \
+          --object-lock-configuration '{"ObjectLockEnabled":"Enabled","Rule":{"DefaultRetention":{"Mode":"GOVERNANCE","Days":1}}}' &&
+        echo "bucket $$BUCKET criado com Object Lock (GOVERNANCE, 1 dia)"
+    restart: "no"
+
+  calculadora-simples:
+    build: { context: ./services/calculadoras, target: calculadora-simples }
+    image: nfse/calculadora-simples:dev
+    ports: ["8082:8082"]
+
+  calculadora-regular:
+    build: { context: ./services/calculadoras, target: calculadora-regular }
+    image: nfse/calculadora-regular:dev
+    ports: ["8081:8080"]
+
+  danfse:
+    build: { context: ./services/danfse }
+    image: nfse/danfse:dev
+    ports: ["8083:8080"]
+
+  emissor:
+    build: { context: ./services/emissor }
+    image: nfse/emissor:dev
+    environment:
+      EMISSOR_AMBIENTE: producao-restrita
+    ports: ["8090:8090"]
+
+  api:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: nfse/api:dev
+    environment:
+      PORT: "3000"
+      WEB_ORIGIN: http://localhost:5180
+      CALCULADORA_SIMPLES_URL: http://calculadora-simples:8082/api
+      CALCULADORA_REGULAR_URL: http://calculadora-regular:8080/api
+    ports: ["3000:3000"]
+    depends_on:
+      calculadora-simples: { condition: service_healthy }
+      calculadora-regular: { condition: service_healthy }
+    profiles: [apps]
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: nfse/web:dev
+    ports: ["5180:80"]
+    depends_on: [api]
+    profiles: [apps]
+
+volumes:
+  postgres:
+  redis:
+  s3-dados:
+  s3-versoes:

@@ -1,0 +1,15 @@
+{
+  "name": "nfse-saas",
+  "private": true,
+  "packageManager": "pnpm@10.20.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev:api": "pnpm --filter @nfse/api dev",
+    "dev:web": "pnpm --filter @nfse/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "infra:up": "docker compose up -d --build",
+    "infra:down": "docker compose down",
+    "exemplo:nfse": "./scripts/exemplo-nfse-simples.sh"
+  }
+}

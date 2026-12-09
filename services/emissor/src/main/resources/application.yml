@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: emissor
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8090
+  servlet:
+    context-path: /api
+
+management:
+  server:
+    port: 9190
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: health
+
+emissor:
+  # Só "producao-restrita" é aceito em desenvolvimento e testes (CLAUDE.md).
+  ambiente: ${EMISSOR_AMBIENTE:producao-restrita}
