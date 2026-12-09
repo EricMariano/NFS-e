@@ -4,9 +4,8 @@ Coisas que só você pode fazer: decisões, acessos, certificados e conferência
 
 ## Acessos e infraestrutura
 
-- [ ] **Criar o repositório remoto no GitHub e fazer o push**
-  O repositório não tem remoto, então o CI (task F0.6) não roda.
-  Como: crie um repositório privado, depois `git remote add origin <url>` e `git push -u origin main`.
+- [x] **Criar o repositório remoto no GitHub e fazer o push**
+  Feito em 2026-12-09: repositório privado https://github.com/EricMariano/NFS-e, com `main` e `mvp-fases` enviados.
 
 - [ ] **Destravar o credential helper do Docker Desktop**
   `docker-credential-desktop get` trava nos comandos disparados pelos agentes, e `docker pull`/`build` ficam parados em "load metadata". Os agentes contornam com uma config do Docker sem `credsStore` no scratchpad, mas o problema volta em qualquer terminal novo.
