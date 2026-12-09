@@ -354,6 +354,44 @@ export interface paths {
         patch: operations["TomadoresController_atualizar"];
         trace?: never;
     };
+    "/notas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as notas da conta, mais recentes primeiro, com filtros e paginação. */
+        get: operations["NotasController_listar"];
+        put?: never;
+        /**
+         * Cria uma nota e a enfileira para emissão.
+         * @description Reserva a série e o número da DPS, grava a nota (status `enfileirada`, com fotografia de Prestador, Tomador e Serviço) e o evento do outbox na mesma transação. A emissão é assíncrona: acompanhe o status em `GET /notas/{id}`.
+         */
+        post: operations["NotasController_criar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notas/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detalha uma nota, com a fotografia dos cadastros usados. */
+        get: operations["NotasController_obter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -658,6 +696,8 @@ export interface components {
              * @enum {number}
              */
             regApTribSN: 1 | 2 | 3;
+            /** @description Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1. */
+            serieDps?: number;
         };
         PrestadorDto: {
             /** Format: uuid */
@@ -678,6 +718,8 @@ export interface components {
             /** @enum {string} */
             anexoPadrao: "I" | "II" | "III" | "IV" | "V";
             atividadeSnPadrao: number | null;
+            /** @description Série da DPS das notas novas. */
+            serieDps: number;
             /** @description Preenchido no upload do certificado. */
             certificadoId: string | null;
             certificadoTitular: string | null;
@@ -717,6 +759,8 @@ export interface components {
              * @enum {number}
              */
             regApTribSN: 1 | 2 | 3;
+            /** @description Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1. */
+            serieDps?: number;
         };
         EnviarCertificadoMultipartDto: {
             /**
@@ -1014,6 +1058,176 @@ export interface components {
              */
             telefone?: string | null;
             endereco?: components["schemas"]["EnderecoDto"] | null;
+        };
+        CriarNotaDto: {
+            /**
+             * Format: uuid
+             * @description Prestador da conta, com certificado A1 válido.
+             */
+            prestadorId: string;
+            /**
+             * Format: uuid
+             * @description Tomador da conta; não pode ser o próprio Prestador (E0202).
+             */
+            tomadorId: string;
+            /**
+             * Format: uuid
+             * @description Serviço do Prestador, com a classificação confirmada.
+             */
+            servicoId: string;
+            /**
+             * @description Competência (dCompet): data da prestação, AAAA-MM-DD, não futura.
+             * @example 2026-12-01
+             */
+            competencia: string;
+            /**
+             * @description Valor do serviço em reais, texto decimal com ponto, no máximo 2 casas, maior que zero.
+             * @example 1500.00
+             */
+            valorServico: string;
+            /** @description Descrição do serviço nesta nota (xDescServ). Sem valor, usa a descrição do Serviço. */
+            descricao?: string;
+        };
+        ErroSefinDto: {
+            /** @example E0014 */
+            codigo: string;
+            descricao: string;
+            complemento?: string | null;
+        };
+        FotografiaNotaDto: {
+            prestador: components["schemas"]["PrestadorDto"];
+            tomador: components["schemas"]["TomadorDto"];
+            servico: components["schemas"]["ServicoDto"];
+        };
+        NotaDetalheDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            prestadorId: string;
+            /** Format: uuid */
+            tomadorId: string;
+            /** Format: uuid */
+            servicoId: string;
+            /**
+             * @description dCompet, AAAA-MM-DD.
+             * @example 2026-12-01
+             */
+            competencia: string;
+            /** @example 1500.00 */
+            valorServico: string;
+            descricao: string;
+            /**
+             * Format: date-time
+             * @description dhEmi da DPS, fixado na criação.
+             */
+            dhEmi: string;
+            serie: number;
+            /** @description nDPS (sem zeros à esquerda). */
+            numero: number;
+            /**
+             * @description Id da DPS (45 posições): idempotência da emissão.
+             * @example DPS355030821234567800019500001000000000000001
+             */
+            idDps: string;
+            /** @enum {string} */
+            status: "rascunho" | "enfileirada" | "processando" | "emitida" | "rejeitada" | "erro";
+            /** @enum {string} */
+            origem: "manual" | "recorrencia";
+            /** Format: uuid */
+            recorrenciaId: string | null;
+            /** @description Competência da recorrência, AAAA-MM-DD. */
+            recorrenciaCompetencia: string | null;
+            /** @description Chave de acesso da NFS-e (50 posições), depois de emitida. */
+            chaveAcesso: string | null;
+            numeroNfse: string | null;
+            /** @description Chave do objeto do XML no bucket (ADR 0006). */
+            chaveObjeto: string | null;
+            sha256: string | null;
+            /** @description Erros da Sefin na rejeição. */
+            errosSefin: components["schemas"]["ErroSefinDto"][] | null;
+            /** @description Valores de IBS/CBS lidos do XML oficial da NFS-e. */
+            ibsCbsOficial: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Prévia de IBS/CBS calculada pela calculadora, antes da emissão. */
+            ibsCbsPrevia: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+            /** Format: date-time */
+            emitidaEm: string | null;
+            /** @description Dados de Prestador, Tomador e Serviço no momento da criação; editar o cadastro depois não os muda. */
+            fotografia: components["schemas"]["FotografiaNotaDto"];
+        };
+        NotaDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            prestadorId: string;
+            /** Format: uuid */
+            tomadorId: string;
+            /** Format: uuid */
+            servicoId: string;
+            /**
+             * @description dCompet, AAAA-MM-DD.
+             * @example 2026-12-01
+             */
+            competencia: string;
+            /** @example 1500.00 */
+            valorServico: string;
+            descricao: string;
+            /**
+             * Format: date-time
+             * @description dhEmi da DPS, fixado na criação.
+             */
+            dhEmi: string;
+            serie: number;
+            /** @description nDPS (sem zeros à esquerda). */
+            numero: number;
+            /**
+             * @description Id da DPS (45 posições): idempotência da emissão.
+             * @example DPS355030821234567800019500001000000000000001
+             */
+            idDps: string;
+            /** @enum {string} */
+            status: "rascunho" | "enfileirada" | "processando" | "emitida" | "rejeitada" | "erro";
+            /** @enum {string} */
+            origem: "manual" | "recorrencia";
+            /** Format: uuid */
+            recorrenciaId: string | null;
+            /** @description Competência da recorrência, AAAA-MM-DD. */
+            recorrenciaCompetencia: string | null;
+            /** @description Chave de acesso da NFS-e (50 posições), depois de emitida. */
+            chaveAcesso: string | null;
+            numeroNfse: string | null;
+            /** @description Chave do objeto do XML no bucket (ADR 0006). */
+            chaveObjeto: string | null;
+            sha256: string | null;
+            /** @description Erros da Sefin na rejeição. */
+            errosSefin: components["schemas"]["ErroSefinDto"][] | null;
+            /** @description Valores de IBS/CBS lidos do XML oficial da NFS-e. */
+            ibsCbsOficial: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Prévia de IBS/CBS calculada pela calculadora, antes da emissão. */
+            ibsCbsPrevia: {
+                [key: string]: unknown;
+            } | null;
+            /** Format: date-time */
+            criadoEm: string;
+            /** Format: date-time */
+            atualizadoEm: string;
+            /** Format: date-time */
+            emitidaEm: string | null;
+        };
+        PaginaNotasDto: {
+            itens: components["schemas"]["NotaDto"][];
+            total: number;
+            pagina: number;
+            limite: number;
         };
     };
     responses: never;
@@ -1324,6 +1538,15 @@ export interface operations {
             };
             /** @description Não existe ou é de outra conta. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Há notas com este cadastro. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1665,6 +1888,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErroApiDto"];
                 };
             };
+            /** @description Há notas com este cadastro. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
         };
     };
     ServicosController_atualizar: {
@@ -1867,6 +2099,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErroApiDto"];
                 };
             };
+            /** @description Há notas com este cadastro. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
         };
     };
     TomadoresController_atualizar: {
@@ -1912,6 +2153,130 @@ export interface operations {
             };
             /** @description CNPJ ou CPF já cadastrado nesta conta. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    NotasController_listar: {
+        parameters: {
+            query?: {
+                status?: "rascunho" | "enfileirada" | "processando" | "emitida" | "rejeitada" | "erro";
+                prestadorId?: string;
+                /** @description Mês da competência, AAAA-MM. */
+                competencia?: string;
+                pagina?: number;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaNotasDto"];
+                };
+            };
+            /** @description Filtro ou paginação inválidos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    NotasController_criar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CriarNotaDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaDetalheDto"];
+                };
+            };
+            /** @description Dados inválidos (valor, competência, ids). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Prestador, Tomador ou Serviço inexistente ou de outra conta. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Id da DPS já existe (mesmo CNPJ de Prestador em outra conta). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+            /** @description Regra de negócio. Campo `codigo`: PRESTADOR_SEM_CERTIFICADO, CERTIFICADO_VENCIDO, SERVICO_NAO_CONFIRMADO, SERVICO_DE_OUTRO_PRESTADOR, TOMADOR_IGUAL_AO_PRESTADOR, COMPETENCIA_FUTURA. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroApiDto"];
+                };
+            };
+        };
+    };
+    NotasController_obter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotaDetalheDto"];
+                };
+            };
+            /** @description Não existe ou é de outra conta. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

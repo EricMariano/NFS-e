@@ -1,5 +1,6 @@
-import { BadRequestException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
+import { violouReferencia } from '../comum/erro-banco.js';
 import { DB, type Db } from '../db/db.module.js';
 import { prestadores, servicos } from '../db/schema.js';
 import { CAMPOS_CLASSIFICACAO, type AtualizarServicoDto, type CriarServicoDto, type ServicoDto } from './dto.js';
@@ -139,7 +140,13 @@ export class ServicosService {
   }
 
   async remover(contaId: string, id: string) {
-    const r = await this.db.delete(servicos).where(and(eq(servicos.id, id), eq(servicos.contaId, contaId))).returning({ id: servicos.id });
+    let r;
+    try {
+      r = await this.db.delete(servicos).where(and(eq(servicos.id, id), eq(servicos.contaId, contaId))).returning({ id: servicos.id });
+    } catch (e) {
+      if (violouReferencia(e)) throw new ConflictException('Há notas emitidas com este cadastro; ele não pode ser removido.');
+      throw e;
+    }
     if (r.length === 0) throw new NotFoundException('Serviço não encontrado.');
   }
 

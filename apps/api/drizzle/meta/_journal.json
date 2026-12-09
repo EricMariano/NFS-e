@@ -36,6 +36,13 @@
       "when": 1796794310625,
       "tag": "0004_tomadores",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796802469265,
+      "tag": "0005_notas",
+      "breakpoints": true
     }
   ]
 }

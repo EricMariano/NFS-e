@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
+import { violouReferencia } from '../comum/erro-banco.js';
 import { DB, type Db } from '../db/db.module.js';
 import { tomadores } from '../db/schema.js';
 import type { AtualizarTomadorDto, CriarTomadorDto, EnderecoDto, TipoTomador, TomadorDto } from './dto.js';
@@ -149,7 +150,13 @@ export class TomadoresService {
   }
 
   async remover(contaId: string, id: string) {
-    const r = await this.db.delete(tomadores).where(and(eq(tomadores.id, id), eq(tomadores.contaId, contaId))).returning({ id: tomadores.id });
+    let r;
+    try {
+      r = await this.db.delete(tomadores).where(and(eq(tomadores.id, id), eq(tomadores.contaId, contaId))).returning({ id: tomadores.id });
+    } catch (e) {
+      if (violouReferencia(e)) throw new ConflictException('Há notas emitidas com este cadastro; ele não pode ser removido.');
+      throw e;
+    }
     if (r.length === 0) throw new NotFoundException('Tomador não encontrado.');
   }
 }

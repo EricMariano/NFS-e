@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { apenasDigitos, normalizarCnpj } from '../comum/documentos.js';
 import { IsCnpj, IsMunicipioIbge } from '../comum/validadores.js';
 
@@ -75,6 +75,13 @@ export class CriarPrestadorDto {
   @IsInt()
   @IsIn([1, 2, 3])
   regApTribSN?: 1 | 2 | 3;
+
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 49999, description: 'Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(49999)
+  serieDps?: number;
 }
 
 /** O CNPJ não muda: identifica o Prestador e o certificado. */
@@ -92,6 +99,7 @@ export class PrestadorDto {
   @ApiProperty({ type: Number, enum: [1, 2, 3] }) regApTribSN!: number;
   @ApiProperty({ enum: ANEXOS }) anexoPadrao!: string;
   @ApiProperty({ nullable: true, type: Number }) atividadeSnPadrao!: number | null;
+  @ApiProperty({ type: Number, minimum: 1, maximum: 49999, description: 'Série da DPS das notas novas.' }) serieDps!: number;
   @ApiProperty({ nullable: true, type: String, description: 'Preenchido no upload do certificado.' }) certificadoId!: string | null;
   @ApiProperty({ nullable: true, type: String }) certificadoTitular!: string | null;
   @ApiProperty({ nullable: true, type: String, format: 'date-time' }) certificadoValidoAte!: string | null;

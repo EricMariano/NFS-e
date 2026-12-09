@@ -444,6 +444,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Há notas com este cadastro.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -984,6 +994,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Há notas com este cadastro.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1300,6 +1320,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Há notas com este cadastro.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1310,6 +1340,223 @@
         "summary": "Remove o Tomador.",
         "tags": [
           "tomadores"
+        ]
+      }
+    },
+    "/notas": {
+      "post": {
+        "description": "Reserva a série e o número da DPS, grava a nota (status `enfileirada`, com fotografia de Prestador, Tomador e Serviço) e o evento do outbox na mesma transação. A emissão é assíncrona: acompanhe o status em `GET /notas/{id}`.",
+        "operationId": "NotasController_criar",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CriarNotaDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotaDetalheDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (valor, competência, ids).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Prestador, Tomador ou Serviço inexistente ou de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Id da DPS já existe (mesmo CNPJ de Prestador em outra conta).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Regra de negócio. Campo `codigo`: PRESTADOR_SEM_CERTIFICADO, CERTIFICADO_VENCIDO, SERVICO_NAO_CONFIRMADO, SERVICO_DE_OUTRO_PRESTADOR, TOMADOR_IGUAL_AO_PRESTADOR, COMPETENCIA_FUTURA.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Cria uma nota e a enfileira para emissão.",
+        "tags": [
+          "notas"
+        ]
+      },
+      "get": {
+        "operationId": "NotasController_listar",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rascunho",
+                "enfileirada",
+                "processando",
+                "emitida",
+                "rejeitada",
+                "erro"
+              ]
+            }
+          },
+          {
+            "name": "prestadorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "competencia",
+            "required": false,
+            "in": "query",
+            "description": "Mês da competência, AAAA-MM.",
+            "schema": {
+              "example": "2026-12",
+              "type": "string"
+            }
+          },
+          {
+            "name": "pagina",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limite",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaNotasDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtro ou paginação inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Lista as notas da conta, mais recentes primeiro, com filtros e paginação.",
+        "tags": [
+          "notas"
+        ]
+      }
+    },
+    "/notas/{id}": {
+      "get": {
+        "operationId": "NotasController_obter",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotaDetalheDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe ou é de outra conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroApiDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "summary": "Detalha uma nota, com a fotografia dos cadastros usados.",
+        "tags": [
+          "notas"
         ]
       }
     }
@@ -2061,6 +2308,12 @@
             ],
             "default": 1,
             "description": "regApTribSN: 1 = federais e ISSQN pelo Simples; 2 = ISSQN pela NFS-e (legislação municipal); 3 = ambos fora do Simples."
+          },
+          "serieDps": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 49999,
+            "description": "Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1."
           }
         },
         "required": [
@@ -2127,6 +2380,12 @@
             "type": "number",
             "nullable": true
           },
+          "serieDps": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 49999,
+            "description": "Série da DPS das notas novas."
+          },
           "certificadoId": {
             "type": "string",
             "nullable": true,
@@ -2162,6 +2421,7 @@
           "regApTribSN",
           "anexoPadrao",
           "atividadeSnPadrao",
+          "serieDps",
           "certificadoId",
           "certificadoTitular",
           "certificadoValidoAte",
@@ -2235,6 +2495,12 @@
             ],
             "default": 1,
             "description": "regApTribSN: 1 = federais e ISSQN pelo Simples; 2 = ISSQN pela NFS-e (legislação municipal); 3 = ambos fora do Simples."
+          },
+          "serieDps": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 49999,
+            "description": "Série da DPS das notas novas (1 a 49999, emissão com aplicativo próprio; padrão 1). Cada série tem numeração própria, a partir de 1."
           }
         }
       },
@@ -2943,6 +3209,435 @@
             ]
           }
         }
+      },
+      "CriarNotaDto": {
+        "type": "object",
+        "properties": {
+          "prestadorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Prestador da conta, com certificado A1 válido."
+          },
+          "tomadorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Tomador da conta; não pode ser o próprio Prestador (E0202)."
+          },
+          "servicoId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Serviço do Prestador, com a classificação confirmada."
+          },
+          "competencia": {
+            "type": "string",
+            "example": "2026-12-01",
+            "description": "Competência (dCompet): data da prestação, AAAA-MM-DD, não futura."
+          },
+          "valorServico": {
+            "type": "string",
+            "example": "1500.00",
+            "description": "Valor do serviço em reais, texto decimal com ponto, no máximo 2 casas, maior que zero."
+          },
+          "descricao": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 1000,
+            "description": "Descrição do serviço nesta nota (xDescServ). Sem valor, usa a descrição do Serviço."
+          }
+        },
+        "required": [
+          "prestadorId",
+          "tomadorId",
+          "servicoId",
+          "competencia",
+          "valorServico"
+        ]
+      },
+      "ErroSefinDto": {
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "example": "E0014"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "complemento": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "codigo",
+          "descricao"
+        ]
+      },
+      "FotografiaNotaDto": {
+        "type": "object",
+        "properties": {
+          "prestador": {
+            "$ref": "#/components/schemas/PrestadorDto"
+          },
+          "tomador": {
+            "$ref": "#/components/schemas/TomadorDto"
+          },
+          "servico": {
+            "$ref": "#/components/schemas/ServicoDto"
+          }
+        },
+        "required": [
+          "prestador",
+          "tomador",
+          "servico"
+        ]
+      },
+      "NotaDetalheDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prestadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tomadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "servicoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competencia": {
+            "type": "string",
+            "example": "2026-12-01",
+            "description": "dCompet, AAAA-MM-DD."
+          },
+          "valorServico": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "dhEmi": {
+            "type": "string",
+            "format": "date-time",
+            "description": "dhEmi da DPS, fixado na criação."
+          },
+          "serie": {
+            "type": "number"
+          },
+          "numero": {
+            "type": "number",
+            "description": "nDPS (sem zeros à esquerda)."
+          },
+          "idDps": {
+            "type": "string",
+            "example": "DPS355030821234567800019500001000000000000001",
+            "description": "Id da DPS (45 posições): idempotência da emissão."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "rascunho",
+              "enfileirada",
+              "processando",
+              "emitida",
+              "rejeitada",
+              "erro"
+            ]
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "recorrencia"
+            ]
+          },
+          "recorrenciaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "recorrenciaCompetencia": {
+            "type": "string",
+            "nullable": true,
+            "description": "Competência da recorrência, AAAA-MM-DD."
+          },
+          "chaveAcesso": {
+            "type": "string",
+            "nullable": true,
+            "description": "Chave de acesso da NFS-e (50 posições), depois de emitida."
+          },
+          "numeroNfse": {
+            "type": "string",
+            "nullable": true
+          },
+          "chaveObjeto": {
+            "type": "string",
+            "nullable": true,
+            "description": "Chave do objeto do XML no bucket (ADR 0006)."
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true
+          },
+          "errosSefin": {
+            "nullable": true,
+            "description": "Erros da Sefin na rejeição.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroSefinDto"
+            }
+          },
+          "ibsCbsOficial": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Valores de IBS/CBS lidos do XML oficial da NFS-e."
+          },
+          "ibsCbsPrevia": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Prévia de IBS/CBS calculada pela calculadora, antes da emissão."
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "emitidaEm": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "fotografia": {
+            "description": "Dados de Prestador, Tomador e Serviço no momento da criação; editar o cadastro depois não os muda.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FotografiaNotaDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "prestadorId",
+          "tomadorId",
+          "servicoId",
+          "competencia",
+          "valorServico",
+          "descricao",
+          "dhEmi",
+          "serie",
+          "numero",
+          "idDps",
+          "status",
+          "origem",
+          "recorrenciaId",
+          "recorrenciaCompetencia",
+          "chaveAcesso",
+          "numeroNfse",
+          "chaveObjeto",
+          "sha256",
+          "errosSefin",
+          "ibsCbsOficial",
+          "ibsCbsPrevia",
+          "criadoEm",
+          "atualizadoEm",
+          "emitidaEm",
+          "fotografia"
+        ]
+      },
+      "NotaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prestadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tomadorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "servicoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "competencia": {
+            "type": "string",
+            "example": "2026-12-01",
+            "description": "dCompet, AAAA-MM-DD."
+          },
+          "valorServico": {
+            "type": "string",
+            "example": "1500.00"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "dhEmi": {
+            "type": "string",
+            "format": "date-time",
+            "description": "dhEmi da DPS, fixado na criação."
+          },
+          "serie": {
+            "type": "number"
+          },
+          "numero": {
+            "type": "number",
+            "description": "nDPS (sem zeros à esquerda)."
+          },
+          "idDps": {
+            "type": "string",
+            "example": "DPS355030821234567800019500001000000000000001",
+            "description": "Id da DPS (45 posições): idempotência da emissão."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "rascunho",
+              "enfileirada",
+              "processando",
+              "emitida",
+              "rejeitada",
+              "erro"
+            ]
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "recorrencia"
+            ]
+          },
+          "recorrenciaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "recorrenciaCompetencia": {
+            "type": "string",
+            "nullable": true,
+            "description": "Competência da recorrência, AAAA-MM-DD."
+          },
+          "chaveAcesso": {
+            "type": "string",
+            "nullable": true,
+            "description": "Chave de acesso da NFS-e (50 posições), depois de emitida."
+          },
+          "numeroNfse": {
+            "type": "string",
+            "nullable": true
+          },
+          "chaveObjeto": {
+            "type": "string",
+            "nullable": true,
+            "description": "Chave do objeto do XML no bucket (ADR 0006)."
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true
+          },
+          "errosSefin": {
+            "nullable": true,
+            "description": "Erros da Sefin na rejeição.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErroSefinDto"
+            }
+          },
+          "ibsCbsOficial": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Valores de IBS/CBS lidos do XML oficial da NFS-e."
+          },
+          "ibsCbsPrevia": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true,
+            "description": "Prévia de IBS/CBS calculada pela calculadora, antes da emissão."
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "emitidaEm": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "prestadorId",
+          "tomadorId",
+          "servicoId",
+          "competencia",
+          "valorServico",
+          "descricao",
+          "dhEmi",
+          "serie",
+          "numero",
+          "idDps",
+          "status",
+          "origem",
+          "recorrenciaId",
+          "recorrenciaCompetencia",
+          "chaveAcesso",
+          "numeroNfse",
+          "chaveObjeto",
+          "sha256",
+          "errosSefin",
+          "ibsCbsOficial",
+          "ibsCbsPrevia",
+          "criadoEm",
+          "atualizadoEm",
+          "emitidaEm"
+        ]
+      },
+      "PaginaNotasDto": {
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotaDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "pagina": {
+            "type": "number"
+          },
+          "limite": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "itens",
+          "total",
+          "pagina",
+          "limite"
+        ]
       }
     }
   }

@@ -52,6 +52,7 @@ export class TomadoresController {
 
   @ApiOperation({ summary: 'Remove o Tomador.' })
   @ApiNoContentResponse()
+  @ApiConflictResponse({ type: ErroApiDto, description: 'Há notas com este cadastro.' })
   @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
   @ApiParamId()
   @Delete(':id')

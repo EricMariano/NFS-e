@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
+import { violouReferencia } from '../comum/erro-banco.js';
 import { DB, type Db } from '../db/db.module.js';
 import { prestadores } from '../db/schema.js';
 import { EmissorClient } from '../emissor/emissor.client.js';
@@ -20,6 +21,7 @@ const paraDto = (p: Linha): PrestadorDto => ({
   regApTribSN: p.regApTribSN,
   anexoPadrao: p.anexoPadrao,
   atividadeSnPadrao: p.atividadeSnPadrao,
+  serieDps: p.serieDps,
   certificadoId: p.certificadoId,
   certificadoTitular: p.certificadoTitular,
   certificadoValidoAte: p.certificadoValidoAte?.toISOString() ?? null,
@@ -56,6 +58,7 @@ export class PrestadoresService {
           anexoPadrao: dto.anexoPadrao,
           atividadeSnPadrao: dto.atividadeSnPadrao ?? null,
           regApTribSN: dto.regApTribSN ?? 1,
+          serieDps: dto.serieDps ?? 1,
         })
         .returning();
       return paraDto(p!);
@@ -78,7 +81,7 @@ export class PrestadoresService {
 
   async atualizar(contaId: string, id: string, dto: AtualizarPrestadorDto) {
     // Colunas obrigatórias não aceitam null; opcionais aceitam (limpar).
-    for (const campo of ['razaoSocial', 'codigoMunicipio', 'email', 'anexoPadrao', 'regApTribSN'] as const) {
+    for (const campo of ['razaoSocial', 'codigoMunicipio', 'email', 'anexoPadrao', 'regApTribSN', 'serieDps'] as const) {
       if (dto[campo] === null) throw new BadRequestException(`${campo} não pode ser nulo.`);
     }
     const mudancas = Object.fromEntries(Object.entries(dto).filter(([, v]) => v !== undefined));
@@ -93,7 +96,13 @@ export class PrestadoresService {
   }
 
   async remover(contaId: string, id: string) {
-    const r = await this.db.delete(prestadores).where(and(eq(prestadores.id, id), eq(prestadores.contaId, contaId))).returning({ id: prestadores.id });
+    let r;
+    try {
+      r = await this.db.delete(prestadores).where(and(eq(prestadores.id, id), eq(prestadores.contaId, contaId))).returning({ id: prestadores.id });
+    } catch (e) {
+      if (violouReferencia(e)) throw new ConflictException('Há notas emitidas com este cadastro; ele não pode ser removido.');
+      throw e;
+    }
     if (r.length === 0) throw new NotFoundException('Prestador não encontrado.');
   }
 

@@ -1,6 +1,6 @@
 import { BadGatewayException, Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import {
-  ApiBadGatewayResponse, ApiBadRequestResponse, ApiCookieAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags,
+  ApiBadGatewayResponse, ApiBadRequestResponse, ApiConflictResponse, ApiCookieAuth, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags,
 } from '@nestjs/swagger';
 import { ErroApiDto } from '../comum/erro.dto.js';
 import { ApiParamId } from '../comum/param.js';
@@ -136,6 +136,7 @@ export class ServicosController {
 
   @ApiOperation({ summary: 'Remove o serviço.' })
   @ApiNoContentResponse()
+  @ApiConflictResponse({ type: ErroApiDto, description: 'Há notas com este cadastro.' })
   @ApiNotFoundResponse({ type: ErroApiDto, description: 'Não existe ou é de outra conta.' })
   @ApiParamId()
   @Delete(':id')

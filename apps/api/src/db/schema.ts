@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigserial, check, index, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, check, date, index, integer, jsonb, numeric, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 // Valores monetários e alíquotas: numeric com mode 'string' (nunca number).
 
@@ -81,6 +81,8 @@ export const prestadores = pgTable(
     // serv/cServ/cAtvSN padrão (7, 8, 9, 10 a 14, 90); cada serviço pode sobrescrever (F2.3).
     atividadeSnPadrao: smallint('atividade_sn_padrao'),
     // Certificado A1: só metadados; o arquivo e a senha ficam cifrados no emissor (ADR 0009). Preenchidos na F2.2.
+    // Série da DPS usada nas notas novas (1 a 49999: emissão com aplicativo próprio; a 0 fica reservada).
+    serieDps: smallint('serie_dps').notNull().default(1),
     certificadoId: text('certificado_id'),
     certificadoTitular: text('certificado_titular'),
     certificadoValidoAte: timestamp('certificado_valido_ate', { withTimezone: true }),
@@ -91,6 +93,7 @@ export const prestadores = pgTable(
     uniqueIndex('prestadores_conta_cnpj_uq').on(t.contaId, t.cnpj),
     check('prestadores_op_simp_nac_ck', sql`${t.opSimpNac} = 3`),
     check('prestadores_reg_ap_trib_sn_ck', sql`${t.regApTribSN} between 1 and 3`),
+    check('prestadores_serie_dps_ck', sql`${t.serieDps} between 1 and 49999`),
     check('prestadores_anexo_ck', sql`${t.anexoPadrao} in ('I','II','III','IV','V')`),
   ],
 );
@@ -199,5 +202,125 @@ export const tomadores = pgTable(
     // Nacional e exterior são exclusivos.
     check('tomadores_endereco_exclusivo_ck', sql`${t.municipio} is null or ${t.pais} is null`),
     check('tomadores_telefone_ck', sql`${t.telefone} is null or ${t.telefone} ~ '^[0-9]{6,20}$'`),
+  ],
+);
+
+/**
+ * Próximo número da DPS por Prestador e série. O incremento é um único
+ * `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` dentro da transação que grava a nota:
+ * o lock da linha serializa quem concorre e o rollback desfaz o incremento (sem buracos).
+ */
+export const seriesDps = pgTable(
+  'series_dps',
+  {
+    prestadorId: uuid('prestador_id')
+      .notNull()
+      .references(() => prestadores.id, { onDelete: 'cascade' }),
+    serie: smallint('serie').notNull(),
+    proximoNumero: bigint('proximo_numero', { mode: 'number' }).notNull().default(1),
+  },
+  (t) => [
+    primaryKey({ columns: [t.prestadorId, t.serie] }),
+    check('series_dps_serie_ck', sql`${t.serie} between 0 and 49999`),
+    check('series_dps_proximo_ck', sql`${t.proximoNumero} between 1 and 1000000000000000`),
+  ],
+);
+
+export const STATUS_NOTA = ['rascunho', 'enfileirada', 'processando', 'emitida', 'rejeitada', 'erro'] as const;
+export const ORIGENS_NOTA = ['manual', 'recorrencia'] as const;
+
+/**
+ * Nota: a DPS de um Prestador para um Tomador e a NFS-e que a Sefin devolve. Não é apagada
+ * junto com os cadastros (restrict): o histórico fiscal fica. `fotografia` guarda os dados
+ * de Prestador, Tomador e Serviço do momento da emissão, para editar o cadastro depois não
+ * mudar a nota. Os campos de resultado são preenchidos pelo job de emissão (F4.3).
+ */
+export const notas = pgTable(
+  'notas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    contaId: uuid('conta_id')
+      .notNull()
+      .references(() => contas.id, { onDelete: 'cascade' }),
+    prestadorId: uuid('prestador_id')
+      .notNull()
+      .references(() => prestadores.id, { onDelete: 'restrict' }),
+    tomadorId: uuid('tomador_id')
+      .notNull()
+      .references(() => tomadores.id, { onDelete: 'restrict' }),
+    servicoId: uuid('servico_id')
+      .notNull()
+      .references(() => servicos.id, { onDelete: 'restrict' }),
+    // dCompet (AAAA-MM-DD): data da prestação do serviço.
+    competencia: date('competencia', { mode: 'string' }).notNull(),
+    // vServ: numeric, string no JSON.
+    valorServico: numeric('valor_servico', { precision: 17, scale: 2, mode: 'string' }).notNull(),
+    descricao: text('descricao').notNull(),
+    // dhEmi, fixado na criação: o reenvio da mesma DPS repete o valor original.
+    dhEmi: timestamp('dh_emi', { withTimezone: true }).notNull().defaultNow(),
+    serie: smallint('serie').notNull(),
+    numero: bigint('numero', { mode: 'number' }).notNull(),
+    // infDPS/@Id: 45 posições; identifica a nota no emissor e na fila.
+    idDps: text('id_dps').notNull(),
+    status: text('status').notNull().default('enfileirada'),
+    origem: text('origem').notNull().default('manual'),
+    // Só na origem `recorrencia` (F5).
+    recorrenciaId: uuid('recorrencia_id'),
+    recorrenciaCompetencia: date('recorrencia_competencia', { mode: 'string' }),
+    fotografia: jsonb('fotografia').notNull(),
+    // Resultado (null até a emissão).
+    chaveAcesso: text('chave_acesso'),
+    numeroNfse: text('numero_nfse'),
+    chaveObjeto: text('chave_objeto'),
+    sha256: text('sha256'),
+    errosSefin: jsonb('erros_sefin'),
+    // IBS/CBS lidos do XML oficial da NFS-e e da prévia da calculadora.
+    ibsCbsOficial: jsonb('ibs_cbs_oficial'),
+    ibsCbsPrevia: jsonb('ibs_cbs_previa'),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull().defaultNow(),
+    emitidaEm: timestamp('emitida_em', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('notas_id_dps_uq').on(t.idDps),
+    uniqueIndex('notas_prestador_serie_numero_uq').on(t.prestadorId, t.serie, t.numero),
+    uniqueIndex('notas_recorrencia_competencia_uq')
+      .on(t.recorrenciaId, t.recorrenciaCompetencia)
+      .where(sql`${t.recorrenciaId} is not null`),
+    index('notas_conta_criada_idx').on(t.contaId, t.criadoEm),
+    index('notas_conta_status_idx').on(t.contaId, t.status),
+    index('notas_conta_prestador_competencia_idx').on(t.contaId, t.prestadorId, t.competencia),
+    check('notas_status_ck', sql`${t.status} in ('rascunho','enfileirada','processando','emitida','rejeitada','erro')`),
+    check('notas_origem_ck', sql`${t.origem} in ('manual','recorrencia')`),
+    check(
+      'notas_recorrencia_ck',
+      sql`(${t.origem} = 'manual' and ${t.recorrenciaId} is null and ${t.recorrenciaCompetencia} is null) or (${t.origem} = 'recorrencia' and ${t.recorrenciaId} is not null and ${t.recorrenciaCompetencia} is not null)`,
+    ),
+    check('notas_valor_ck', sql`${t.valorServico} > 0`),
+    check('notas_serie_ck', sql`${t.serie} between 0 and 49999`),
+    check('notas_numero_ck', sql`${t.numero} between 1 and 999999999999999`),
+    check('notas_id_dps_ck', sql`${t.idDps} ~ '^DPS[0-9]{7}2[0-9A-Z]{14}[0-9]{20}$'`),
+  ],
+);
+
+/**
+ * Outbox transacional (ADR 0004): gravada na mesma transação da nota; o publicador (F4.2)
+ * lê as linhas sem `publicado_em` e enfileira o job com a chave de agregação (Id da DPS) como jobId.
+ */
+export const outbox = pgTable(
+  'outbox',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    tipo: text('tipo').notNull(), // ex.: emitir_nfse
+    chaveAgregacao: text('chave_agregacao').notNull(), // Id da DPS
+    payload: jsonb('payload').notNull(),
+    criadoEm: timestamp('criado_em', { withTimezone: true }).notNull().defaultNow(),
+    publicadoEm: timestamp('publicado_em', { withTimezone: true }),
+    tentativas: integer('tentativas').notNull().default(0),
+    ultimoErro: text('ultimo_erro'),
+  },
+  (t) => [
+    uniqueIndex('outbox_tipo_chave_uq').on(t.tipo, t.chaveAgregacao),
+    index('outbox_pendentes_idx').on(t.id).where(sql`${t.publicadoEm} is null`),
   ],
 );
