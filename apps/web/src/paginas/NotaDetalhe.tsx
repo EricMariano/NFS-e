@@ -66,6 +66,15 @@ export function NotaDetalhe() {
           <dd>{formatarCompetencia(nota.competencia)}</dd>
           <dt>Descrição</dt>
           <dd>{nota.descricao}</dd>
+          {nota.origem === 'recorrencia' && (
+            <>
+              <dt>Origem</dt>
+              <dd>
+                Nota mensal gerada por recorrência:{' '}
+                <Link to={nota.recorrenciaId ? `/recorrencias#r-${nota.recorrenciaId}` : '/recorrencias'}>ver recorrência</Link>
+              </dd>
+            </>
+          )}
           <dt>Série / número da DPS</dt>
           <dd>{nota.serie} / {nota.numero}</dd>
           <dt>Id da DPS</dt>

@@ -43,6 +43,8 @@ export const MENSAGENS_NOTA: Record<string, string> = {
   XML_NAO_ENCONTRADO: 'O XML desta nota não foi encontrado.',
   XML_INTEGRIDADE: 'O XML guardado não passou na conferência de integridade. Contate o suporte.',
   EMISSOR_INDISPONIVEL: 'O serviço de emissão está indisponível. Tente novamente em instantes.',
+  RECORRENCIA_INATIVA: 'A recorrência está desativada. Ative-a para gerar a nota.',
+  RECORRENCIA_FORA_DO_PERIODO: 'O mês atual está fora do período da recorrência. Ajuste o início ou o fim.',
   DANFSE_INDISPONIVEL: 'O gerador de DANFSe está indisponível. Tente novamente em instantes.',
 };
 

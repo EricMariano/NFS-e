@@ -16,6 +16,11 @@ export function TabelaNotas({ notas }: { notas: NotaLista[] }) {
             <div className="detalhe">
               {n.descricao.length > 80 ? `${n.descricao.slice(0, 80)}…` : n.descricao}
             </div>
+            {n.origem === 'recorrencia' && (
+              <div className="detalhe">
+                Nota mensal: <Link to={n.recorrenciaId ? `/recorrencias#r-${n.recorrenciaId}` : '/recorrencias'}>ver recorrência</Link>
+              </div>
+            )}
             <div className="detalhe">Tomador: {n.tomadorNome}</div>
             <div className="detalhe">
               {formatarReais(n.valorServico)} · competência {formatarCompetencia(n.competencia)}
