@@ -138,6 +138,8 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 
 ### F2.4 Tomadores
 - Tabela e CRUD `/tomadores`: PJ nacional (CNPJ), PF (CPF), exterior (NIF ou motivo de não ter, país ISO, endereço). Validação de CPF/CNPJ.
+- CNPJ alfanumérico (vigente desde jul/2026; o XSD 1.02 já aceita `[0-9A-Z]{14}`): `cnpjValido` em `apps/api/src/comum/documentos.ts` passa a aceitar letras, com o DV oficial da Receita, e vale também para o Prestador.
+- Município IBGE: há códigos oficiais que não batem com o dígito verificador convencional. Trocar a validação por formato (7 dígitos, UF existente) para não recusar município válido.
 - Aceite: testes dos três tipos e de isolamento entre contas.
 
 ### F2.5 Telas de cadastro
