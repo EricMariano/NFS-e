@@ -146,6 +146,11 @@ Valem para todas as tasks; as que mudam arquitetura viram ADR na própria task.
 - Prestador (com upload do certificado e validade em destaque), serviços (com busca de NBS/cClassTrib e confirmação explícita), tomadores.
 - Aceite: build e testes da web verdes; regenerar `packages/contratos`.
 
+### F2.6 Ajustes do contrato OpenAPI e lista de cTribNac
+- Corrigir o que a F2.5 contornou na web: parâmetro `path` `{id}` não declarado em `/prestadores/{id}`, `/servicos/{id}`, `/tomadores/{id}`; campos de texto anuláveis gerados como `Record<string, never> | null` (falta `type: String`); corpo do 422 do certificado e dos outros 422 com `codigo` não documentado. Depois, remover os contornos da web (`paramId`, `textoOuNulo`, casts do erro).
+- Lista de cTribNac (lista de serviços nacional) com endpoint de apoio `GET /servicos/apoio/tributacao-nacional`, a partir da documentação oficial (planilhas do pacote da NFS-e), e busca na tela de Serviços.
+- Aceite: tipos gerados sem `never` indevido; build e testes verdes.
+
 ## Fase 3 — Alíquota efetiva do Simples (ADR 0001, trilha TS)
 
 ### F3.1 Pesquisa das tabelas
