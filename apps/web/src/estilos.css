@@ -52,3 +52,10 @@ fieldset.busca { display: flex; flex-direction: column; gap: 0.6rem; border: 1px
 .opcoes { list-style: none; margin: 0; padding: 0; max-height: 12rem; overflow-y: auto; }
 button.opcao { width: 100%; text-align: left; color: inherit; background: #fff; border: 1px solid #dde1e6; margin-bottom: 2px; }
 button.opcao[aria-pressed="true"] { background: #e0ecff; border-color: #1f5fbf; }
+.selo.neutro { color: #3b4350; background: #e4e7ec; }
+.cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.cabecalho h1 { margin: 0; }
+a.botao { padding: 0.55rem 1rem; color: #fff; background: #1f5fbf; border-radius: 4px; text-decoration: none; }
+.filtros { display: flex; gap: 1rem; flex-wrap: wrap; }
+.quebra { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+textarea { font: inherit; }

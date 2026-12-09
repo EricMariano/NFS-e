@@ -3,6 +3,9 @@ import { Layout } from './componentes/Layout';
 import { RotaProtegida } from './componentes/RotaProtegida';
 import { Cadastro } from './paginas/Cadastro';
 import { Inicio } from './paginas/Inicio';
+import { NotaDetalhe } from './paginas/NotaDetalhe';
+import { Notas } from './paginas/Notas';
+import { NovaNota } from './paginas/NovaNota';
 import { Login } from './paginas/Login';
 import { Prestadores } from './paginas/Prestadores';
 import { Servicos } from './paginas/Servicos';
@@ -16,6 +19,9 @@ export function App() {
         <Route path="/cadastro" element={<Cadastro />} />
         <Route element={<RotaProtegida />}>
           <Route index element={<Inicio />} />
+          <Route path="/notas" element={<Notas />} />
+          <Route path="/notas/nova" element={<NovaNota />} />
+          <Route path="/notas/:id" element={<NotaDetalhe />} />
           <Route path="/prestadores" element={<Prestadores />} />
           <Route path="/servicos" element={<Servicos />} />
           <Route path="/tomadores" element={<Tomadores />} />

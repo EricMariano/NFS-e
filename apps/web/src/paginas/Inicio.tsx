@@ -1,4 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
+import { useNotas } from '../api/notas';
+import { TabelaNotas } from '../componentes/TabelaNotas';
 import { api } from '../api/cliente';
 import { mensagemDeErro } from '../api/erros';
 import { useSessao } from '../api/sessao';
@@ -18,6 +21,7 @@ function useSaude() {
 export function Inicio() {
   const { data: sessao } = useSessao();
   const saude = useSaude();
+  const recentes = useNotas({ pagina: 1, limite: 5 });
 
   return (
     <>
@@ -26,6 +30,21 @@ export function Inicio() {
         <p>
           Conectado como <strong>{sessao.usuario.email}</strong> (conta {sessao.conta.nome}).
         </p>
+      )}
+      <p>
+        <Link to="/notas/nova" className="botao">
+          Emitir nota
+        </Link>
+      </p>
+      <h2>Últimas notas</h2>
+      {recentes.isPending && <p>Carregando…</p>}
+      {recentes.error && <p role="alert" className="erro">{recentes.error.message}</p>}
+      {recentes.data?.itens.length === 0 && <p>Nenhuma nota emitida ainda.</p>}
+      {recentes.data && recentes.data.itens.length > 0 && (
+        <>
+          <TabelaNotas notas={recentes.data.itens} />
+          <p><Link to="/notas">Ver todas as notas</Link></p>
+        </>
       )}
       <h2>Saúde dos serviços</h2>
       {saude.isPending && <p>Consultando…</p>}

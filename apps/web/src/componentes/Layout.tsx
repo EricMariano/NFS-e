@@ -14,6 +14,8 @@ export function Layout() {
         <nav>
           {sessao ? (
             <>
+              <NavLink to="/notas/nova">Nova nota</NavLink>
+              <NavLink to="/notas" end>Notas</NavLink>
               <NavLink to="/prestadores">Prestadores</NavLink>
               <NavLink to="/servicos">Serviços</NavLink>
               <NavLink to="/tomadores">Tomadores</NavLink>

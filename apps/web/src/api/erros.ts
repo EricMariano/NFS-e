@@ -31,6 +31,21 @@ export const MENSAGENS_CERTIFICADO: Record<string, string> = {
   AINDA_NAO_VALIDO: 'O certificado ainda não está válido.',
 };
 
+/** Mensagens em português para o `codigo` do 409/422 das notas (usadas quando a API não manda a mensagem). */
+export const MENSAGENS_NOTA: Record<string, string> = {
+  COMPETENCIA_FUTURA: 'A competência não pode ser uma data futura.',
+  PRESTADOR_SEM_CERTIFICADO: 'O Prestador não tem certificado A1. Envie o certificado na tela do Prestador.',
+  CERTIFICADO_VENCIDO: 'O certificado A1 do Prestador está vencido. Envie um certificado válido na tela do Prestador.',
+  SERVICO_NAO_CONFIRMADO: 'Este serviço ainda não teve a classificação confirmada. Confirme-o na tela de Serviços.',
+  SERVICO_DE_OUTRO_PRESTADOR: 'O serviço escolhido pertence a outro Prestador.',
+  TOMADOR_IGUAL_AO_PRESTADOR: 'O Tomador não pode ser o próprio Prestador.',
+  NOTA_NAO_EMITIDA: 'A nota ainda não foi emitida.',
+  XML_NAO_ENCONTRADO: 'O XML desta nota não foi encontrado.',
+  XML_INTEGRIDADE: 'O XML guardado não passou na conferência de integridade. Contate o suporte.',
+  EMISSOR_INDISPONIVEL: 'O serviço de emissão está indisponível. Tente novamente em instantes.',
+  DANFSE_INDISPONIVEL: 'O gerador de DANFSe está indisponível. Tente novamente em instantes.',
+};
+
 /** Erro de uma chamada à API, com o status e o `codigo` (422) para as telas decidirem a mensagem. */
 export class ErroHttp extends Error {
   constructor(
@@ -64,6 +79,6 @@ export async function resolver<T>(chamada: Promise<Resultado<T>>): Promise<T | u
   const erro = r.error as ErroApi | undefined;
   const codigo = erro?.codigo;
   const doCorpo = [400, 404, 409, 413, 422].includes(status) ? mensagemDoCorpo(erro) : undefined;
-  const mensagem = (codigo && MENSAGENS_CERTIFICADO[codigo]) || doCorpo || mensagemDeErro(status);
+  const mensagem = (codigo && (MENSAGENS_CERTIFICADO[codigo] ?? MENSAGENS_NOTA[codigo])) || doCorpo || mensagemDeErro(status);
   throw new ErroHttp(mensagem, status, codigo);
 }
